@@ -1,6 +1,8 @@
 import type { ChapterMaterial, Language, LocalizedText } from '../types';
 import { BIOLOGY_CLASS_12_PART_1 } from './biologyClass12Part1';
 import { BIOLOGY_CLASS_12_PART_2 } from './biologyClass12Part2';
+import { CHEMISTRY_CLASS_12_PART_1 } from './chemistryClass12Part1';
+import { CHEMISTRY_CLASS_12_PART_2 } from './chemistryClass12Part2';
 
 export function pickText(text: LocalizedText | undefined, lang: Language): string {
   if (!text) return '';
@@ -267,71 +269,8 @@ export const SYLLABUS_CHAPTERS: ChapterMaterial[] = [
     ],
     diagramType: 'bohr',
   },
-  {
-    id: 'chem-12-aldehydes',
-    subject: 'Chemistry',
-    subBranch: 'Organic Chemistry',
-    classLevel: '12',
-    chapterNumber: 8,
-    chapterKey: 'Aldehydes, Ketones and Carboxylic Acids',
-    title: {
-      en: 'Aldehydes, Ketones & Carboxylic Acids',
-      mr: 'अ‍ॅल्डिहाइड्स, कीटोन्स आणि कार्बोक्झिलिक आम्ले',
-      hi: 'ऐल्डिहाइड, कीटोन एवं कार्बोक्सिलिक अम्ल',
-    },
-    topics: [
-      { en: 'Nucleophilic Addition to Carbonyl Group', mr: 'कार्बोनिल गटावर केंद्रकस्नेही संयोग', hi: 'कार्बोनिल समूह पर नाभिकरागी योग' },
-      { en: 'Aldol & Cannizzaro Reactions', mr: 'अ‍ॅल्डोल आणि कॅनिझारो अभिक्रिया', hi: 'ऐल्डोल और कैनिज़ारो अभिक्रियाएँ' },
-      { en: 'Acidity of Carboxylic Acids', mr: 'कार्बोक्झिलिक आम्लांची आम्लता', hi: 'कार्बोक्सिलिक अम्लों की अम्लीयता' },
-    ],
-    weightageNote: {
-      en: 'High-yield Organic · 3 questions typically',
-      mr: 'महत्त्वाचे सेंद्रिय रसायन · 3 प्रश्न',
-      hi: 'उच्च भार कार्बनिक · 3 प्रश्न',
-    },
-    introduction: {
-      en: 'Carbonyl compounds contain a polar C=O double bond. Their reactivity depends on steric hindrance and electronic effects around the electrophilic carbonyl carbon.',
-      mr: 'कार्बोनिल संयुगांमध्ये ध्रुवीय C=O दुहेरी बंध असतो. त्यांची क्रियाशीलता अवकाशीय अडथळा आणि इलेक्ट्रॉनिक परिणामांवर अवलंबून असते.',
-      hi: 'कार्बोनिल यौगिकों में ध्रुवीय C=O द्वि-आबंध होता है। इनकी अभिक्रियाशीलता त्रिविम बाधा और इलेक्ट्रॉनिक प्रभावों पर निर्भर करती है।',
-    },
-    objectives: [
-      { en: 'Compare reactivity of aldehydes vs ketones toward nucleophiles.', mr: 'अ‍ॅल्डिहाइड व कीटोनच्या क्रियाशीलतेची तुलना करणे.', hi: 'नाभिकरागियों के प्रति ऐल्डिहाइड व कीटोन की क्रियाशीलता की तुलना करना।' },
-      { en: 'Distinguish aldehydes from ketones via Tollens’ and Fehling’s tests.', mr: 'टोलेन्स व फेलिंग चाचण्यांनी फरक ओळखणे.', hi: 'टोलेन व फेलिंग परीक्षण द्वारा अंतर पहचानना।' },
-    ],
-    detailedNotes: [
-      {
-        heading: { en: '1. Aldol vs Cannizzaro Reaction', mr: '1. अ‍ॅल्डोल विरुद्ध कॅनिझारो', hi: '1. ऐल्डोल बनाम कैनिज़ारो' },
-        body: {
-          en: 'Aldehydes/ketones having at least one α-hydrogen undergo Aldol condensation with dilute alkali. Aldehydes lacking α-hydrogen (e.g., HCHO, C₆H₅CHO) undergo Cannizzaro disproportionation with concentrated alkali.',
-          mr: 'किमान एक α-हायड्रोजन असणारे अ‍ॅल्डिहाइड/कीटोन विरल अल्कलीसोबत अ‍ॅल्डोल अभिक्रिया देतात. α-हायड्रोजन नसणारे अ‍ॅल्डिहाइड (HCHO, C₆H₅CHO) संहत अल्कलीसोबत कॅनिझारो अभिक्रिया देतात.',
-          hi: 'कम से कम एक α-हाइड्रोजन वाले ऐल्डिहाइड/कीटोन तनु क्षार के साथ ऐल्डोल संघनन देते हैं। α-हाइड्रोजन रहित ऐल्डिहाइड (HCHO, C₆H₅CHO) सांद्र क्षार के साथ कैनिज़ारो अभिक्रिया देते हैं।',
-        },
-      },
-    ],
-    importantConcepts: [
-      { en: 'Electron-withdrawing groups (−NO₂, −CF₃, −Cl) stabilize the carboxylate ion and increase acidity.', mr: 'इलेक्ट्रॉन-आकर्षक गट (−NO₂, −Cl) कार्बोक्झिलेट आयन स्थिर करून आम्लता वाढवतात.', hi: 'इलेक्ट्रॉन-अपकर्षी समूह (−NO₂, −Cl) कार्बोक्सिलेट आयन को स्थायी करके अम्लीयता बढ़ाते हैं।' },
-    ],
-    definitions: [
-      {
-        term: { en: 'Tollens’ Reagent', mr: 'टोलेन्स अभिकर्मक', hi: 'टोलेन अभिकर्मक' },
-        meaning: {
-          en: 'Ammoniacal silver nitrate [Ag(NH₃)₂]⁺; gives a silver mirror with aldehydes.',
-          mr: 'अमोनियायुक्त सिल्व्हर नायट्रेट [Ag(NH₃)₂]⁺; अ‍ॅल्डिहाइडसोबत चंदेरी आरसा देते.',
-          hi: 'अमोनियामय सिल्वर नाइट्रेट [Ag(NH₃)₂]⁺; ऐल्डिहाइड के साथ रजत दर्पण देता है।',
-        },
-      },
-    ],
-    formulas: [
-      { label: { en: 'Rosenmund Reduction', mr: 'रोझेनमुंड क्षपण', hi: 'रोज़ेनमुंड अपचयन' }, expression: 'R–COCl + H₂ (Pd–BaSO₄) → R–CHO + HCl' },
-      { label: { en: 'Clemmensen Reduction', mr: 'क्लेमेन्सन क्षपण', hi: 'क्लेमेन्सन अपचयन' }, expression: 'R₂C=O + Zn–Hg / conc. HCl → R₂CH₂' },
-      { label: { en: 'Wolff–Kishner Reduction', mr: 'वुल्फ-किशनर क्षपण', hi: 'वोल्फ-किश्नर अपचयन' }, expression: 'R₂C=O + NH₂NH₂ / KOH, glycol → R₂CH₂' },
-    ],
-    quickRevision: [
-      { en: 'Order of nucleophilic addition: HCHO > CH₃CHO > CH₃COCH₃.', mr: 'केंद्रकस्नेही संयोगाचा क्रम: HCHO > CH₃CHO > CH₃COCH₃.', hi: 'नाभिकरागी योग का क्रम: HCHO > CH₃CHO > CH₃COCH₃।' },
-    ],
-    diagramType: 'organic',
-    isPremium: true,
-  },
+  ...CHEMISTRY_CLASS_12_PART_1,
+  ...CHEMISTRY_CLASS_12_PART_2,
   {
     id: 'bio-11-cell',
     subject: 'Biology',
