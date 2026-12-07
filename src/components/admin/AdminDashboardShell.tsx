@@ -56,6 +56,7 @@ import {
   type MembershipPlan,
   type PlatformSettings,
   type Question,
+  type StudyMaterialDoc,
   type SubjectName,
   type TestAttempt,
   type TestTemplate,
@@ -70,12 +71,14 @@ import {
 import { UpiPaymentCard } from '../UpiPaymentCard';
 import { AdminExcelImportView } from './AdminExcelImportView';
 import { AdminQuestionBankView } from './AdminQuestionBankView';
+import { AdminStudyMaterialView } from './AdminStudyMaterialView';
 
 type AdminTab =
   | 'dashboard'
   | 'admissions'
   | 'students'
   | 'curriculum'
+  | 'study_materials'
   | 'questions'
   | 'excel_import'
   | 'important'
@@ -97,6 +100,7 @@ interface Props {
   templates: TestTemplate[];
   attempts: TestAttempt[];
   announcements: Announcement[];
+  studyMaterials: StudyMaterialDoc[];
   auditLogs: AuditLog[];
   onRefreshAdminData: () => Promise<void>;
   onSwitchToStudent: () => void;
@@ -124,6 +128,7 @@ export const AdminDashboardShell: React.FC<Props> = ({
   templates,
   attempts,
   announcements,
+  studyMaterials,
   auditLogs,
   onRefreshAdminData,
   onSwitchToStudent,
@@ -580,6 +585,7 @@ export const AdminDashboardShell: React.FC<Props> = ({
     { id: 'admissions', label: 'Student Admissions', icon: UserCheck, superOnly: true, count: kpis.pending },
     { id: 'students', label: 'All Students', icon: Users, superOnly: true },
     { id: 'curriculum', label: 'Subjects & Syllabus', icon: BookOpen },
+    { id: 'study_materials', label: 'Study Material', icon: FileText, count: studyMaterials.length || undefined },
     { id: 'questions', label: 'Question Bank', icon: ClipboardList },
     { id: 'excel_import', label: 'Excel Question Import', icon: FileSpreadsheet },
     { id: 'important', label: 'Important Questions', icon: Star },
@@ -1046,6 +1052,14 @@ export const AdminDashboardShell: React.FC<Props> = ({
                 </table>
               </div>
             </div>
+          )}
+
+          {activeTab === 'study_materials' && (
+            <AdminStudyMaterialView
+              profile={profile}
+              materials={studyMaterials}
+              onMaterialsChanged={onRefreshAdminData}
+            />
           )}
 
           {activeTab === 'questions' && (

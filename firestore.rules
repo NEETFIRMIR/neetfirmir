@@ -367,6 +367,49 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidStudyMaterial(data) {
+      return data.keys().hasAll([
+          'subject', 'classLevel', 'chapterNumber', 'chapterKey', 'titleEn',
+          'introductionEn', 'detailedNotesEn', 'isPremium', 'isActive',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'subject', 'subBranch', 'classLevel', 'chapterNumber', 'chapterKey',
+          'titleEn', 'titleMr', 'titleHi', 'weightageNoteEn',
+          'introductionEn', 'introductionMr', 'introductionHi',
+          'topicsText', 'detailedNotesEn', 'detailedNotesMr', 'detailedNotesHi',
+          'formulasText', 'definitionsText',
+          'quickRevisionEn', 'quickRevisionMr', 'quickRevisionHi',
+          'isPremium', 'isActive', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.subject in ['Physics', 'Chemistry', 'Biology'] &&
+        optStr(data, 'subBranch', 80) &&
+        data.classLevel in ['11', '12'] &&
+        data.chapterNumber is number && data.chapterNumber >= 1 && data.chapterNumber <= 100 &&
+        data.chapterKey is string && data.chapterKey.size() >= 1 && data.chapterKey.size() <= 140 &&
+        data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 180 &&
+        optStr(data, 'titleMr', 180) &&
+        optStr(data, 'titleHi', 180) &&
+        optStr(data, 'weightageNoteEn', 240) &&
+        data.introductionEn is string && data.introductionEn.size() <= 6000 &&
+        optStr(data, 'introductionMr', 6000) &&
+        optStr(data, 'introductionHi', 6000) &&
+        optStr(data, 'topicsText', 4000) &&
+        data.detailedNotesEn is string && data.detailedNotesEn.size() <= 40000 &&
+        optStr(data, 'detailedNotesMr', 40000) &&
+        optStr(data, 'detailedNotesHi', 40000) &&
+        optStr(data, 'formulasText', 12000) &&
+        optStr(data, 'definitionsText', 12000) &&
+        optStr(data, 'quickRevisionEn', 12000) &&
+        optStr(data, 'quickRevisionMr', 12000) &&
+        optStr(data, 'quickRevisionHi', 12000) &&
+        data.isPremium is bool &&
+        data.isActive is bool &&
+        data.createdBy is string && data.createdBy.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // Users & Student Admission Applications (Strict PII isolation)
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
@@ -562,6 +605,23 @@ service cloud.firestore {
         isContentAdmin();
       allow update: if false;
       allow delete: if false;
+    }
+
+    // Admin-managed Study Materials (NCERT & Custom Chapters)
+    match /study_materials/{materialId} {
+      allow get: if isValidId(materialId) && (
+        isContentAdmin() || (isApprovedUser() && existing().isActive == true)
+      );
+      allow list: if isContentAdmin() || (isApprovedUser() && existing().isActive == true);
+      allow create: if isValidId(materialId) && isValidStudyMaterial(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isContentAdmin();
+      allow update: if isValidId(materialId) && isValidStudyMaterial(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isContentAdmin();
+      allow delete: if isValidId(materialId) && isContentAdmin();
     }
 
     // Platform Settings

@@ -49,6 +49,7 @@ import {
   type StudentAnswer,
   type StudentBookmark,
   type StudentNote,
+  type StudyMaterialDoc,
   type StudyPlan,
   type SubjectName,
   type TestAttempt,
@@ -85,6 +86,7 @@ interface Props {
   notes: StudentNote[];
   studyPlans: StudyPlan[];
   announcements: Announcement[];
+  studyMaterials: StudyMaterialDoc[];
   onRefreshStudentData: () => Promise<void>;
   onRefreshProfile: () => Promise<void>;
   onSwitchToAdmin?: () => void;
@@ -120,6 +122,7 @@ export const StudentDashboardShell: React.FC<Props> = ({
   notes,
   studyPlans,
   announcements,
+  studyMaterials,
   onRefreshStudentData,
   onRefreshProfile,
   onSwitchToAdmin,
@@ -930,6 +933,7 @@ export const StudentDashboardShell: React.FC<Props> = ({
               lang={lang}
               profile={profile}
               notes={notes}
+              customMaterials={studyMaterials}
               onNotesChanged={onRefreshStudentData}
               onStartPractice={(subject, chapter) => openPracticeWith('all', subject, chapter)}
               onStartChapterTest={handleStartChapterTest}

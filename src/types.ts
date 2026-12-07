@@ -282,6 +282,36 @@ export interface ChapterMaterial {
   isPremium?: boolean;
 }
 
+export interface StudyMaterialDoc {
+  id: string;
+  subject: SubjectName;
+  subBranch?: string;
+  classLevel: '11' | '12';
+  chapterNumber: number;
+  chapterKey: string;
+  titleEn: string;
+  titleMr?: string;
+  titleHi?: string;
+  weightageNoteEn?: string;
+  introductionEn: string;
+  introductionMr?: string;
+  introductionHi?: string;
+  topicsText?: string;
+  detailedNotesEn: string;
+  detailedNotesMr?: string;
+  detailedNotesHi?: string;
+  formulasText?: string;
+  definitionsText?: string;
+  quickRevisionEn?: string;
+  quickRevisionMr?: string;
+  quickRevisionHi?: string;
+  isPremium: boolean;
+  isActive: boolean;
+  createdBy: string;
+  createdAt?: Timestamp | Date | null;
+  updatedAt?: Timestamp | Date | null;
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

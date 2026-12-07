@@ -37,6 +37,7 @@ import {
   type StudentAnswer,
   type StudentBookmark,
   type StudentNote,
+  type StudyMaterialDoc,
   type StudyPlan,
   type TestAttempt,
   type TestTemplate,
@@ -84,6 +85,7 @@ function AppContent() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [templates, setTemplates] = useState<TestTemplate[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [studyMaterials, setStudyMaterials] = useState<StudyMaterialDoc[]>([]);
 
   const [studentAttempts, setStudentAttempts] = useState<TestAttempt[]>([]);
   const [studentAnswers, setStudentAnswers] = useState<StudentAnswer[]>([]);
@@ -203,11 +205,16 @@ function AppContent() {
         ? query(collection(db, 'announcements'), limit(50))
         : query(collection(db, 'announcements'), where('isActive', '==', true), limit(25));
 
-      const [qSnap, tSnap, annSnap, attSnap, ansSnap, bmSnap, noteSnap, planSnap] =
+      const materialsQuery = isAdmin
+        ? query(collection(db, 'study_materials'), limit(200))
+        : query(collection(db, 'study_materials'), where('isActive', '==', true), limit(200));
+
+      const [qSnap, tSnap, annSnap, matSnap, attSnap, ansSnap, bmSnap, noteSnap, planSnap] =
         await Promise.all([
           getDocs(questionsQuery),
           getDocs(templatesQuery),
           getDocs(announcementsQuery),
+          getDocs(materialsQuery),
           getDocs(query(collection(db, 'test_attempts'), where('userId', '==', uid), limit(100))),
           getDocs(query(collection(db, 'student_answers'), where('userId', '==', uid), limit(500))),
           getDocs(query(collection(db, 'student_bookmarks'), where('userId', '==', uid), limit(300))),
@@ -221,6 +228,9 @@ function AppContent() {
         sortDescByCreatedAt(
           annSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Announcement, 'id'>) }))
         )
+      );
+      setStudyMaterials(
+        matSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<StudyMaterialDoc, 'id'>) }))
       );
       setStudentAttempts(
         sortDescByCreatedAt(
@@ -258,11 +268,12 @@ function AppContent() {
     if (!isContent) return;
 
     try {
-      const [qSnap, bSnap, tSnap, annSnap] = await Promise.all([
+      const [qSnap, bSnap, tSnap, annSnap, matSnap] = await Promise.all([
         getDocs(query(collection(db, 'questions'), limit(500))),
         getDocs(query(collection(db, 'import_batches'), orderBy('createdAt', 'desc'), limit(50))),
         getDocs(query(collection(db, 'test_templates'), limit(100))),
         getDocs(query(collection(db, 'announcements'), limit(50))),
+        getDocs(query(collection(db, 'study_materials'), limit(200))),
       ]);
 
       setQuestions(qSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Question, 'id'>) })));
@@ -272,6 +283,9 @@ function AppContent() {
         sortDescByCreatedAt(
           annSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Announcement, 'id'>) }))
         )
+      );
+      setStudyMaterials(
+        matSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<StudyMaterialDoc, 'id'>) }))
       );
 
       if (isSuper) {
@@ -327,6 +341,7 @@ function AppContent() {
         setQuestions([]);
         setTemplates([]);
         setAnnouncements([]);
+        setStudyMaterials([]);
         setStudentAttempts([]);
         setStudentAnswers([]);
         setStudentBookmarks([]);
@@ -375,6 +390,7 @@ function AppContent() {
             templates={templates}
             attempts={allAttempts}
             announcements={announcements}
+            studyMaterials={studyMaterials}
             auditLogs={auditLogs}
             onRefreshAdminData={async () => {
               await loadSettings();
@@ -406,6 +422,7 @@ function AppContent() {
           notes={studentNotes}
           studyPlans={studyPlans}
           announcements={announcements}
+          studyMaterials={studyMaterials}
           onRefreshStudentData={() => loadStudentData(profile)}
           onRefreshProfile={async () => {
             await loadUserProfile(firebaseUser);

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { addDoc, collection, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { BookOpen, ChevronRight, Lock, Plus, Trash2 } from 'lucide-react';
 import { pickText, SYLLABUS_CHAPTERS } from '../../data/syllabus';
@@ -9,15 +9,18 @@ import {
   type ChapterMaterial,
   type Language,
   type StudentNote,
+  type StudyMaterialDoc,
   type SubjectName,
   type UserProfile,
 } from '../../types';
+import { mergeSyllabusWithFirestore } from '../../utils/studyMaterialIO';
 import { ScientificDiagram } from '../ScientificDiagrams';
 
 interface Props {
   lang: Language;
   profile: UserProfile;
   notes: StudentNote[];
+  customMaterials?: StudyMaterialDoc[];
   onNotesChanged: () => Promise<void>;
   onStartPractice: (subject: SubjectName, chapter: string) => void;
   onStartChapterTest: (subject: SubjectName, chapter: string) => void;
@@ -30,6 +33,7 @@ export const StudyMaterialView: React.FC<Props> = ({
   lang,
   profile,
   notes,
+  customMaterials,
   onNotesChanged,
   onStartPractice,
   onStartChapterTest,
@@ -38,22 +42,36 @@ export const StudyMaterialView: React.FC<Props> = ({
   const t = TRANSLATIONS[lang];
   const isPremium = profile.membershipPlan !== 'FREE' || profile.role !== 'student';
 
+  const allChapters = useMemo(
+    () => mergeSyllabusWithFirestore(SYLLABUS_CHAPTERS, customMaterials || []),
+    [customMaterials]
+  );
+
   const [subjectFilter, setSubjectFilter] = useState<'All' | SubjectName>('All');
   const [classFilter, setClassFilter] = useState<'All' | '11' | '12'>('All');
-  const [selectedChapter, setSelectedChapter] = useState<ChapterMaterial>(SYLLABUS_CHAPTERS[0]);
+  const [selectedChapter, setSelectedChapter] = useState<ChapterMaterial>(allChapters[0]);
   const [tab, setTab] = useState<ReaderTab>('notes');
+
+  useEffect(() => {
+    setSelectedChapter((prev) => {
+      const updated = allChapters.find(
+        (c) => c.subject === prev.subject && c.chapterKey === prev.chapterKey
+      );
+      return updated || allChapters[0];
+    });
+  }, [allChapters]);
 
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
   const [savingNote, setSavingNote] = useState(false);
 
   const filteredChapters = useMemo(() => {
-    return SYLLABUS_CHAPTERS.filter((ch) => {
+    return allChapters.filter((ch) => {
       if (subjectFilter !== 'All' && ch.subject !== subjectFilter) return false;
       if (classFilter !== 'All' && ch.classLevel !== classFilter) return false;
       return true;
     });
-  }, [subjectFilter, classFilter]);
+  }, [allChapters, subjectFilter, classFilter]);
 
   const chapterNotes = useMemo(
     () => notes.filter((n) => n.chapter === selectedChapter.chapterKey),
