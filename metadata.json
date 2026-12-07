@@ -1,0 +1,6 @@
+{
+  "name": "NEET Smart Learning System",
+  "description": "Multilingual NEET-UG preparation platform with NCERT-aligned study material, Excel question bank import, admission approval, CBT mock examinations, and personal performance analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

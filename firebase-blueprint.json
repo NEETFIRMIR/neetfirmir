@@ -1,0 +1,310 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account, student admission status, role, and membership plan.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 32 },
+        "applicationId": { "type": "string", "maxLength": 32 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "mobile": { "type": "string", "maxLength": 20 },
+        "state": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "currentClass": { "type": "string", "enum": ["Class 11", "Class 12", "Class 12 Passed", "NEET Dropper"] },
+        "neetYear": { "type": "number" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "mr", "hi"] },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["student", "content_admin", "super_admin"] },
+        "admissionStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"] },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "membershipPlan": { "type": "string", "enum": ["FREE", "MONTHLY", "QUARTERLY", "YEARLY"] },
+        "dailyStudyTargetMins": { "type": "number" },
+        "todayStudyMins": { "type": "number" },
+        "approvedBy": { "type": "string", "maxLength": 160 },
+        "approvedAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "studentId", "applicationId", "fullName", "email", "mobile", "state", "city", "currentClass", "neetYear", "preferredLanguage", "role", "admissionStatus", "membershipPlan", "dailyStudyTargetMins", "todayStudyMins", "createdAt", "updatedAt"]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "Multilingual NEET-UG MCQ question with official IMPORTANT status and answer explanation.",
+      "type": "object",
+      "properties": {
+        "questionCode": { "type": "string", "maxLength": 48 },
+        "subject": { "type": "string", "enum": ["Physics", "Chemistry", "Biology"] },
+        "subBranch": { "type": "string", "maxLength": 48 },
+        "classLevel": { "type": "string", "enum": ["11", "12"] },
+        "chapter": { "type": "string", "maxLength": 140 },
+        "topic": { "type": "string", "maxLength": 140 },
+        "questionEn": { "type": "string", "maxLength": 2000 },
+        "questionMr": { "type": "string", "maxLength": 2000 },
+        "questionHi": { "type": "string", "maxLength": 2000 },
+        "optionAEn": { "type": "string", "maxLength": 600 },
+        "optionBEn": { "type": "string", "maxLength": 600 },
+        "optionCEn": { "type": "string", "maxLength": 600 },
+        "optionDEn": { "type": "string", "maxLength": 600 },
+        "optionAMr": { "type": "string", "maxLength": 600 },
+        "optionBMr": { "type": "string", "maxLength": 600 },
+        "optionCMr": { "type": "string", "maxLength": 600 },
+        "optionDMr": { "type": "string", "maxLength": 600 },
+        "optionAHi": { "type": "string", "maxLength": 600 },
+        "optionBHi": { "type": "string", "maxLength": 600 },
+        "optionCHi": { "type": "string", "maxLength": 600 },
+        "optionDHi": { "type": "string", "maxLength": 600 },
+        "correctAnswer": { "type": "string", "enum": ["A", "B", "C", "D"] },
+        "explanationEn": { "type": "string", "maxLength": 3000 },
+        "explanationMr": { "type": "string", "maxLength": 3000 },
+        "explanationHi": { "type": "string", "maxLength": 3000 },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+        "questionType": { "type": "string", "enum": ["MCQ", "Numerical", "Assertion-Reason"] },
+        "isImportant": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "isArchived": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["NCERT", "Additional", "Verified PYQ"] },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["questionCode", "subject", "classLevel", "chapter", "topic", "questionEn", "optionAEn", "optionBEn", "optionCEn", "optionDEn", "correctAnswer", "explanationEn", "difficulty", "questionType", "isImportant", "isActive", "isArchived", "source", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ImportBatch": {
+      "title": "ImportBatch",
+      "description": "Excel/CSV bulk import summary report created by authorized admins.",
+      "type": "object",
+      "properties": {
+        "fileName": { "type": "string", "maxLength": 200 },
+        "mode": { "type": "string", "enum": ["insert_only", "update_existing", "skip_duplicates"] },
+        "totalRows": { "type": "number" },
+        "importedCount": { "type": "number" },
+        "updatedCount": { "type": "number" },
+        "duplicateCount": { "type": "number" },
+        "skippedCount": { "type": "number" },
+        "failedCount": { "type": "number" },
+        "importedBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fileName", "mode", "totalRows", "importedCount", "updatedCount", "duplicateCount", "skippedCount", "failedCount", "importedBy", "createdAt"]
+    },
+    "TestTemplate": {
+      "title": "TestTemplate",
+      "description": "Configurable online examination or mock test definition.",
+      "type": "object",
+      "properties": {
+        "titleEn": { "type": "string", "maxLength": 160 },
+        "titleMr": { "type": "string", "maxLength": 160 },
+        "titleHi": { "type": "string", "maxLength": 160 },
+        "testType": { "type": "string", "enum": ["Chapter Test", "Topic Test", "Subject Test", "Full-Length Mock Test", "Important Questions Test", "Revision Test", "Custom Test"] },
+        "subject": { "type": "string", "enum": ["All", "Physics", "Chemistry", "Biology"] },
+        "classLevel": { "type": "string", "enum": ["All", "11", "12"] },
+        "chapter": { "type": "string", "maxLength": 140 },
+        "durationMins": { "type": "number" },
+        "marksCorrect": { "type": "number" },
+        "marksWrong": { "type": "number" },
+        "questionCount": { "type": "number" },
+        "isPremium": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleEn", "testType", "subject", "classLevel", "durationMins", "marksCorrect", "marksWrong", "questionCount", "isPremium", "isActive", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Immutable completed online examination attempt belonging to a single student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 32 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "testId": { "type": "string", "maxLength": 128 },
+        "testTitle": { "type": "string", "maxLength": 180 },
+        "testType": { "type": "string", "maxLength": 64 },
+        "subject": { "type": "string", "maxLength": 32 },
+        "totalQuestions": { "type": "number" },
+        "attempted": { "type": "number" },
+        "correct": { "type": "number" },
+        "incorrect": { "type": "number" },
+        "unattempted": { "type": "number" },
+        "totalMarks": { "type": "number" },
+        "maxMarks": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "timeSpentSecs": { "type": "number" },
+        "subjectBreakdown": { "type": "object" },
+        "status": { "type": "string", "enum": ["completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentId", "testId", "testTitle", "testType", "subject", "totalQuestions", "attempted", "correct", "incorrect", "unattempted", "totalMarks", "maxMarks", "accuracy", "timeSpentSecs", "status", "createdAt"]
+    },
+    "StudentAnswer": {
+      "title": "StudentAnswer",
+      "description": "Private practice MCQ attempt record owned by a single student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "questionId": { "type": "string", "maxLength": 128 },
+        "subject": { "type": "string", "enum": ["Physics", "Chemistry", "Biology"] },
+        "chapter": { "type": "string", "maxLength": 140 },
+        "topic": { "type": "string", "maxLength": 140 },
+        "selectedOption": { "type": "string", "enum": ["A", "B", "C", "D"] },
+        "isCorrect": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "questionId", "subject", "chapter", "topic", "selectedOption", "isCorrect", "createdAt"]
+    },
+    "StudentBookmark": {
+      "title": "StudentBookmark",
+      "description": "Personal student bookmark stored separately from official Admin IMPORTANT status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "questionId": { "type": "string", "maxLength": 128 },
+        "subject": { "type": "string", "enum": ["Physics", "Chemistry", "Biology"] },
+        "chapter": { "type": "string", "maxLength": 140 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "questionId", "subject", "chapter", "createdAt"]
+    },
+    "StudentNote": {
+      "title": "StudentNote",
+      "description": "Personal study note authored by and strictly visible to one student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "subject": { "type": "string", "enum": ["Physics", "Chemistry", "Biology"] },
+        "chapter": { "type": "string", "maxLength": 140 },
+        "title": { "type": "string", "maxLength": 160 },
+        "content": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "chapter", "title", "content", "createdAt", "updatedAt"]
+    },
+    "StudyPlan": {
+      "title": "StudyPlan",
+      "description": "Personalized daily, weekly, or monthly study task for a single student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 180 },
+        "subject": { "type": "string", "enum": ["Physics", "Chemistry", "Biology", "Mock Test", "Revision"] },
+        "chapter": { "type": "string", "maxLength": 140 },
+        "planScope": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+        "targetDate": { "type": "string", "maxLength": 24 },
+        "targetMins": { "type": "number" },
+        "completedMins": { "type": "number" },
+        "isCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "planScope", "targetDate", "targetMins", "completedMins", "isCompleted", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Platform-wide notice published by Super Admin in up to three languages.",
+      "type": "object",
+      "properties": {
+        "titleEn": { "type": "string", "maxLength": 160 },
+        "titleMr": { "type": "string", "maxLength": 160 },
+        "titleHi": { "type": "string", "maxLength": 160 },
+        "bodyEn": { "type": "string", "maxLength": 1500 },
+        "bodyMr": { "type": "string", "maxLength": 1500 },
+        "bodyHi": { "type": "string", "maxLength": 1500 },
+        "isActive": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleEn", "bodyEn", "isActive", "createdBy", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit trail of admission decisions, role updates, and question bank actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "maxLength": 80 },
+        "targetType": { "type": "string", "maxLength": 60 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetType", "targetId", "details", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Editable NEET-UG exam pattern and Free/Premium membership pricing configuration.",
+      "type": "object",
+      "properties": {
+        "examYear": { "type": "number" },
+        "defaultMarksCorrect": { "type": "number" },
+        "defaultMarksWrong": { "type": "number" },
+        "fullMockDurationMins": { "type": "number" },
+        "fullMockQuestions": { "type": "number" },
+        "freeDailyMcqLimit": { "type": "number" },
+        "monthlyPriceInr": { "type": "number" },
+        "quarterlyPriceInr": { "type": "number" },
+        "yearlyPriceInr": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["examYear", "defaultMarksCorrect", "defaultMarksWrong", "fullMockDurationMins", "fullMockQuestions", "freeDailyMcqLimit", "monthlyPriceInr", "quarterlyPriceInr", "yearlyPriceInr", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User accounts, student admissions, RBAC roles, and membership plans (PII restricted to owner and Super Admin)."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/Question" },
+      "description": "Multilingual NEET-UG MCQ question bank managed by admins."
+    },
+    "/import_batches/{batchId}": {
+      "schema": { "$ref": "#/entities/ImportBatch" },
+      "description": "Excel/CSV import batch logs and error counts."
+    },
+    "/test_templates/{testId}": {
+      "schema": { "$ref": "#/entities/TestTemplate" },
+      "description": "Editable chapter, subject, and full-length NEET mock test definitions."
+    },
+    "/test_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/TestAttempt" },
+      "description": "Private, immutable per-student test attempt scores and breakdowns."
+    },
+    "/student_answers/{answerId}": {
+      "schema": { "$ref": "#/entities/StudentAnswer" },
+      "description": "Private per-student practice MCQ history."
+    },
+    "/student_bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/StudentBookmark" },
+      "description": "Private per-student bookmarked questions."
+    },
+    "/student_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudentNote" },
+      "description": "Private per-student chapter notes."
+    },
+    "/study_plans/{planId}": {
+      "schema": { "$ref": "#/entities/StudyPlan" },
+      "description": "Private per-student daily, weekly, and monthly study planner tasks."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Platform announcements published by Super Admin."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin audit logs."
+    },
+    "/platform_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Global configurable NEET exam pattern and pricing settings."
+    }
+  }
+}

@@ -1,0 +1,1089 @@
+NEET SMART LEARNING SYSTEM
+
+FINAL MASTER DEVELOPMENT PROMPT
+
+PROJECT VISION
+
+Develop a complete, professional, secure and scalable NEET-UG preparation platform named:
+
+NEET SMART LEARNING SYSTEM
+
+Tagline: Learn Smart. Practice More. Achieve Your NEET Dream.
+
+The objective is to create a complete digital NEET coaching platform for students across India.
+
+The system must combine:
+
+- Online learning.
+- NCERT-based study material.
+- Physics, Chemistry and Biology.
+- Chapter-wise MCQ question bank.
+- Excel-based question import.
+- Important question management.
+- Online practice tests.
+- Full-length NEET mock examinations.
+- Individual student dashboards.
+- Student admission approval.
+- Separate student logins.
+- Personal performance analytics.
+- Free and Premium memberships.
+- Multilingual learning.
+
+Build a responsive website with a mobile-app-like experience using PWA technology.
+
+---
+
+PART 1: PLATFORM AND LANGUAGES
+
+1. Platform
+
+Develop a responsive web application that works on:
+
+- Android smartphones.
+- iPhones.
+- Tablets.
+- Laptops.
+- Desktop computers.
+
+Provide PWA installation support so students can install the platform on their mobile home screen.
+
+Design for mobile-first usability.
+
+2. Language Support
+
+Provide three complete languages:
+
+1. English
+2. मराठी
+3. हिन्दी
+
+Add a language selector in the header and student dashboard.
+
+Requirements:
+
+- Translate menus and buttons.
+- Translate study material.
+- Translate questions and options.
+- Translate answer explanations.
+- Translate test instructions.
+- Translate notifications.
+- Preserve student progress when the language changes.
+
+Use accurate scientific terminology in all three languages.
+
+Allow question import through Excel with all three language versions.
+
+---
+
+PART 2: USER ROLES AND SECURITY
+
+Create three main roles:
+
+1. Super Admin
+2. Content Admin / Question Manager
+3. Student
+
+Use secure role-based access control.
+
+3. Super Admin
+
+Super Admin must have complete control over the platform.
+
+Permissions:
+
+- View all students.
+- Approve or reject admissions.
+- Activate or deactivate student accounts.
+- Suspend or reactivate accounts.
+- Assign Free or Premium plans.
+- Manage subjects and chapters.
+- Manage all questions.
+- Import questions using Excel.
+- Delete or edit questions.
+- Mark Important Questions.
+- Create and manage examinations.
+- View all student performance.
+- Manage subscription plans.
+- View payment records.
+- Manage administrators.
+- Assign permissions.
+- View audit logs.
+- Manage platform settings.
+- Manage announcements.
+- View system reports.
+
+4. Content Admin / Question Manager
+
+Super Admin can assign specific permissions.
+
+Content Admin can:
+
+- Add questions.
+- Import Excel question banks.
+- Edit questions.
+- Delete or archive questions.
+- Mark questions IMPORTANT.
+- Remove IMPORTANT status.
+- Manage answer explanations.
+- Manage subject and chapter mapping.
+- Create practice tests.
+- Export questions to Excel.
+- Review imported questions.
+
+Content Admin must not automatically receive Super Admin permissions.
+
+5. Student
+
+Each student must have a separate account.
+
+Students can only access their own:
+
+- Dashboard.
+- Test history.
+- Test answers.
+- Marks.
+- Performance reports.
+- Study progress.
+- Bookmarked questions.
+- Important Questions.
+- Incorrect questions.
+- Personal notes.
+- Profile information.
+
+Students must never see another student's private data.
+
+Enforce these restrictions on the backend and database level, not just through frontend hiding.
+
+---
+
+PART 3: STUDENT ADMISSION AND APPROVAL
+
+6. Student Registration
+
+Create a separate student registration page.
+
+Collect:
+
+- Full Name.
+- Email Address.
+- Mobile Number.
+- Password.
+- Confirm Password.
+- State.
+- City.
+- Current Class.
+- NEET Examination Year.
+- Preferred Language.
+- Optional Profile Photo.
+
+Class options:
+
+- Class 11.
+- Class 12.
+- Class 12 Passed.
+- NEET Dropper.
+
+After registration:
+
+- Generate a unique Student ID.
+- Create an admission request.
+- Set account status to PENDING.
+- Do not allow protected learning or examination access before approval.
+
+Display:
+
+"Your admission application has been submitted successfully. Please wait for Admin approval."
+
+Provide a status-check facility.
+
+7. Admin Admission Approval Panel
+
+Create a separate Admin menu:
+
+STUDENT ADMISSION APPROVAL
+
+Display a table containing:
+
+- Application ID.
+- Student ID.
+- Student Name.
+- Mobile Number.
+- Email.
+- Class.
+- NEET Year.
+- Registration Date.
+- Admission Status.
+- Action.
+
+Admin actions:
+
+- View Application.
+- Approve.
+- Reject.
+- Suspend.
+- Reactivate.
+
+When approved:
+
+- Activate the student account.
+- Assign Free or Premium membership.
+- Record approval date.
+- Record the approving administrator.
+- Allow secure login.
+
+When rejected:
+
+- Keep the account inactive.
+- Save the rejection reason.
+- Display application status to the student.
+
+Maintain complete admission history and audit logs.
+
+---
+
+PART 4: SEPARATE STUDENT LOGIN
+
+8. Student Authentication
+
+Create a dedicated Student Login page.
+
+Features:
+
+- Email or mobile-based login, according to configured authentication.
+- Secure password authentication.
+- Forgot Password.
+- Password Reset.
+- Logout.
+- Session Management.
+- Account Status Verification.
+
+After successful login:
+
+Redirect the student to their own dashboard.
+
+Generate unique Student IDs, for example:
+
+- STU000001
+- STU000002
+- STU000003
+
+Never authorize users using a Student ID supplied by the browser alone.
+
+Always derive the authenticated user identity from a verified server-side session or token.
+
+Enforce student data isolation using backend authorization and database Row Level Security.
+
+---
+
+PART 5: STUDENT DASHBOARD
+
+9. Individual Student Dashboard
+
+Create a modern and attractive dashboard.
+
+Display:
+
+- Welcome message.
+- Student Name.
+- Student ID.
+- Profile Photo.
+- Admission Status.
+- Membership Plan.
+- NEET Examination Year.
+- Preferred Language.
+- Daily Study Target.
+- Today's Study Time.
+- Total Questions Attempted.
+- Correct Answers.
+- Incorrect Answers.
+- Accuracy Percentage.
+- Subject-wise Performance.
+- Chapter Completion.
+- Recent Test Results.
+- Important Questions.
+- Bookmarked Questions.
+- Revision Recommendations.
+
+Provide charts for performance analysis.
+
+The dashboard must show only the authenticated student's data.
+
+---
+
+PART 6: NEET SYLLABUS AND STUDY MATERIAL
+
+10. Complete NEET-UG Curriculum
+
+Use the official NEET-UG syllabus applicable to the selected examination year.
+
+Support Class 11 and Class 12 topics.
+
+Organize all material as:
+
+Subject → Class → Chapter → Topic → Study Material → Practice Questions.
+
+PHYSICS
+
+Include:
+
+- Complete applicable syllabus.
+- Chapter-wise notes.
+- Concept explanations.
+- Important definitions.
+- Formula sheets.
+- Solved numerical examples.
+- Diagrams.
+- Topic-wise MCQs.
+- Numerical practice.
+- NEET-level application questions.
+
+CHEMISTRY
+
+Divide into:
+
+1. Physical Chemistry.
+2. Organic Chemistry.
+3. Inorganic Chemistry.
+
+Include:
+
+- NCERT-based explanations.
+- Important reactions.
+- Chemical equations.
+- Formula sheets.
+- Solved numerical problems.
+- Reaction mechanisms where relevant.
+- Chapter-wise MCQs.
+- NEET-level practice.
+
+BIOLOGY
+
+Divide into:
+
+1. Botany.
+2. Zoology.
+
+Include:
+
+- NCERT-based explanations.
+- Important definitions.
+- Labelled diagrams.
+- Important tables.
+- Concept maps.
+- Biological processes.
+- Chapter-wise MCQs.
+- NCERT line-based practice.
+- Additional NEET-level questions.
+
+Each chapter should include:
+
+1. Chapter Introduction.
+2. Learning Objectives.
+3. Detailed Notes.
+4. Important Concepts.
+5. Diagrams.
+6. Important Definitions.
+7. Quick Revision.
+8. Formula Sheets where applicable.
+9. Chapter-wise MCQs.
+10. Chapter Test.
+
+Do not reproduce copyrighted textbooks in full. Create original educational explanations aligned with the syllabus.
+
+---
+
+PART 7: EXCEL QUESTION IMPORT SYSTEM
+
+11. Admin Excel Import Module
+
+This is one of the most important features.
+
+Admin must be able to add hundreds or thousands of questions using Excel or CSV.
+
+Create a dedicated section:
+
+EXCEL QUESTION IMPORT
+
+Provide a downloadable standard Excel template.
+
+Excel Template Columns
+
+Column| Description
+Question_ID| Unique Question ID; blank for new questions
+Subject| Physics / Chemistry / Biology
+Class| 11 / 12
+Chapter| Chapter Name
+Topic| Topic Name
+Question_English| English Question
+Question_Marathi| Marathi Question
+Question_Hindi| Hindi Question
+Option_A_English| English Option A
+Option_B_English| English Option B
+Option_C_English| English Option C
+Option_D_English| English Option D
+Option_A_Marathi| Marathi Option A
+Option_B_Marathi| Marathi Option B
+Option_C_Marathi| Marathi Option C
+Option_D_Marathi| Marathi Option D
+Option_A_Hindi| Hindi Option A
+Option_B_Hindi| Hindi Option B
+Option_C_Hindi| Hindi Option C
+Option_D_Hindi| Hindi Option D
+Correct_Answer| A / B / C / D
+Explanation_English| English Explanation
+Explanation_Marathi| Marathi Explanation
+Explanation_Hindi| Hindi Explanation
+Difficulty| Easy / Medium / Hard
+Question_Type| MCQ / Numerical / Assertion-Reason
+Is_Important| TRUE / FALSE
+Is_Active| TRUE / FALSE
+Source| NCERT / Additional / Verified PYQ
+
+Allow optional image URLs or image references for diagram-based questions, with a separate secure media upload facility.
+
+Excel Import Workflow
+
+1. Admin downloads the template.
+2. Admin enters questions.
+3. Admin uploads Excel or CSV.
+4. System validates all rows.
+5. Display import preview.
+6. Highlight errors in red.
+7. Identify duplicate questions.
+8. Allow correction or skipping.
+9. Display answer key and explanations.
+10. Admin confirms import.
+11. Save valid questions.
+12. Generate an import report.
+
+Import report:
+
+- Total Rows.
+- Successfully Imported.
+- Updated Questions.
+- Duplicate Questions.
+- Skipped Questions.
+- Failed Rows.
+- Error Details.
+
+Provide downloadable error reports.
+
+Never overwrite existing questions silently.
+
+Support:
+
+- Insert New Questions.
+- Update Existing Questions by Question_ID.
+- Skip Duplicates.
+- Preview Before Import.
+- Bulk Import.
+- Safe Batch Processing.
+
+Validate all uploaded files and protect against malicious file uploads.
+
+---
+
+PART 8: QUESTION BANK MANAGEMENT
+
+12. Admin Question Bank
+
+Create a dedicated Question Management Dashboard.
+
+Admin can:
+
+- View All Questions.
+- Add New Question.
+- Edit Question.
+- Delete Question.
+- Archive Question.
+- Activate Question.
+- Deactivate Question.
+- Mark IMPORTANT.
+- Remove IMPORTANT.
+- Export Questions.
+
+Search and filters:
+
+- Question ID.
+- Subject.
+- Class.
+- Chapter.
+- Topic.
+- Difficulty.
+- Question Type.
+- Important Status.
+- Active Status.
+- Source.
+
+13. Bulk Question Management
+
+Allow Admin to select multiple questions.
+
+Bulk actions:
+
+- Delete Selected.
+- Archive Selected.
+- Mark IMPORTANT.
+- Remove IMPORTANT.
+- Activate Selected.
+- Deactivate Selected.
+- Export Selected to Excel.
+
+Use soft deletion by default.
+
+Permanent deletion should be restricted to Super Admin and protected by confirmation.
+
+Maintain audit logs for all important changes.
+
+14. IMPORTANT QUESTION FEATURE
+
+Each question must contain:
+
+Is_Important = TRUE / FALSE.
+
+Admin can mark or unmark any question as IMPORTANT.
+
+Show:
+
+- Star Icon.
+- IMPORTANT Label.
+- Important Questions Filter.
+
+Create a separate Student Section:
+
+MY IMPORTANT QUESTIONS
+
+Students can:
+
+- View Important Questions.
+- Filter by Subject.
+- Filter by Chapter.
+- Practice Important Questions.
+- Create Important Question Revision Tests.
+- Bookmark Important Questions.
+
+Only authorized administrators can change the official IMPORTANT status.
+
+Student bookmarks must be stored separately from Admin's Important status.
+
+---
+
+PART 9: MCQ PRACTICE ENGINE
+
+15. Practice Module
+
+Provide:
+
+- Topic-wise Practice.
+- Chapter-wise Practice.
+- Subject-wise Practice.
+- Important Question Practice.
+- NCERT-based Practice.
+- Additional NEET Practice.
+- Incorrect Question Practice.
+- Custom Practice.
+
+Every question should include:
+
+- Four answer options.
+- Correct Answer.
+- Detailed Explanation.
+- Difficulty Level.
+- Subject and Chapter.
+- Source or verification reference.
+
+After answering:
+
+- Show correct or incorrect status.
+- Display explanation.
+- Save answer history.
+- Update personal performance.
+
+Avoid unnecessary repeated questions in the same test.
+
+---
+
+PART 10: ONLINE TEST AND MOCK EXAMINATION
+
+16. Examination Engine
+
+Create an online examination interface similar to a professional computer-based test.
+
+Test types:
+
+- Chapter Test.
+- Topic Test.
+- Subject Test.
+- Full-Length Mock Test.
+- Custom Test.
+- Important Questions Test.
+- Revision Test.
+
+Features:
+
+- Countdown Timer.
+- Question Navigation Palette.
+- Save and Next.
+- Previous Question.
+- Clear Response.
+- Mark for Review.
+- Submit Test.
+- Automatic Evaluation.
+- Negative Marking.
+- Detailed Results.
+
+The exam configuration must be editable according to the applicable official NEET-UG examination pattern.
+
+Do not hardcode an outdated exam pattern.
+
+Save every attempt securely against the authenticated student.
+
+Handle network interruptions and reconnect safely. Avoid losing submitted answers.
+
+17. Test Results
+
+After submission display:
+
+- Total Marks.
+- Correct Answers.
+- Incorrect Answers.
+- Unattempted Questions.
+- Accuracy Percentage.
+- Subject-wise Marks.
+- Time Spent.
+- Chapter-wise Performance.
+- Correct Answer Review.
+- Detailed Explanations.
+
+Allow students to revisit their own test history.
+
+---
+
+PART 11: PERFORMANCE ANALYTICS
+
+18. Personal Performance Analysis
+
+Create a smart analytics system.
+
+Analyze:
+
+- Total Questions Attempted.
+- Correct Answers.
+- Incorrect Answers.
+- Accuracy.
+- Speed.
+- Subject-wise Strength.
+- Subject-wise Weakness.
+- Chapter-wise Performance.
+- Topic-wise Performance.
+- Test History.
+- Improvement Trends.
+- Revision Needs.
+
+Generate personalized suggestions.
+
+Example:
+
+"You are performing well in Biology. Focus more on Physics – Current Electricity."
+
+Create an automatic weak-topic practice recommendation system.
+
+Students must see only their own analytics.
+
+Admin can view all students' analytics according to permissions.
+
+---
+
+PART 12: PERSONAL STUDY PLANNER
+
+19. Study Schedule
+
+Create a personalized study planner.
+
+Features:
+
+- Daily Study Target.
+- Weekly Study Plan.
+- Monthly Study Plan.
+- Subject Allocation.
+- Chapter Completion.
+- Revision Schedule.
+- Mock Test Schedule.
+- Daily Reminders.
+- Progress Tracking.
+
+Allow students to customize their timetable.
+
+---
+
+PART 13: FREE AND PREMIUM MEMBERSHIP
+
+20. FREE PLAN
+
+Provide:
+
+- Student Registration.
+- Basic Study Material.
+- Limited Daily MCQs.
+- Selected Chapter Tests.
+- Selected Mock Tests.
+- Basic Performance Reports.
+- Basic Study Planner.
+
+21. PREMIUM PLAN
+
+Provide:
+
+- Complete Chapter-wise Study Material.
+- Expanded MCQ Bank.
+- Advanced Practice Tests.
+- Full-Length Mock Tests.
+- Important Question Revision.
+- Detailed Performance Analytics.
+- Personalized Study Planner.
+- Complete Test History.
+- Downloadable Revision Notes.
+- Advanced Weak Topic Analysis.
+
+Create:
+
+- Monthly Plan.
+- Quarterly Plan.
+- Yearly Plan.
+
+Allow Admin to configure prices and feature limits.
+
+Securely verify subscriptions and payments on the server.
+
+Do not grant Premium access based only on frontend flags.
+
+Integrate a trusted payment gateway only after server-side verification and secure webhook implementation.
+
+---
+
+PART 14: ADMIN DASHBOARD
+
+22. Complete Admin Menu
+
+Create the following separate sections:
+
+1. Dashboard.
+2. Student Admissions.
+3. All Students.
+4. Subjects Management.
+5. Class Management.
+6. Chapter Management.
+7. Topic Management.
+8. Question Bank.
+9. Excel Question Import.
+10. Important Questions.
+11. Test Management.
+12. Mock Test Management.
+13. Student Performance.
+14. Free / Premium Plans.
+15. Payments and Subscriptions.
+16. Announcements.
+17. Reports.
+18. Admin Users.
+19. Roles and Permissions.
+20. Audit Logs.
+21. System Settings.
+
+Dashboard should display:
+
+- Total Students.
+- Pending Admissions.
+- Approved Students.
+- Rejected Admissions.
+- Active Students.
+- Free Members.
+- Premium Members.
+- Total Questions.
+- Important Questions.
+- Total Tests.
+- Recent Activity.
+
+---
+
+PART 15: DATABASE ARCHITECTURE
+
+23. Database Tables
+
+Design a normalized relational database.
+
+Required tables:
+
+1. users
+2. student_profiles
+3. admission_requests
+4. roles
+5. permissions
+6. subjects
+7. classes
+8. chapters
+9. topics
+10. questions
+11. question_options
+12. question_import_batches
+13. question_import_errors
+14. test_templates
+15. test_questions
+16. test_attempts
+17. student_answers
+18. student_bookmarks
+19. student_notes
+20. student_progress
+21. subscriptions
+22. payments
+23. announcements
+24. audit_logs
+25. study_plans
+26. study_sessions
+
+Use:
+
+- Primary Keys.
+- Foreign Keys.
+- Unique Constraints.
+- Appropriate Indexes.
+- Transactions.
+- Database Migrations.
+- Backup and Restore Procedures.
+
+Every student-specific record must be associated with the authenticated user ID.
+
+Implement database-level access policies to prevent cross-student data access.
+
+---
+
+PART 16: TECHNICAL STACK
+
+24. Recommended Technology
+
+Frontend:
+
+- React.
+- TypeScript.
+- Tailwind CSS.
+- Responsive Design.
+- PWA.
+
+Backend:
+
+- Node.js with secure server-side APIs, or an equivalent supported backend.
+
+Database:
+
+- PostgreSQL / Supabase PostgreSQL.
+
+Authentication:
+
+- Secure authentication.
+- Email verification where appropriate.
+- Password reset.
+- Role-based permissions.
+
+Storage:
+
+- Secure file and image storage.
+
+Hosting:
+
+- Reliable web hosting.
+- Separate frontend, backend and database configuration.
+- Prefer suitable free-tier services during initial development.
+
+Use environment variables for all secret keys.
+
+Never expose database service-role keys, payment secrets or administrator credentials in frontend code.
+
+---
+
+PART 17: SECURITY AND PRIVACY
+
+25. Mandatory Security Rules
+
+- Secure Authentication.
+- Server-side Authorization.
+- Database Row Level Security.
+- Secure Password Handling.
+- Input Validation.
+- File Upload Validation.
+- Rate Limiting.
+- Secure Session Management.
+- Audit Logs.
+- Database Backups.
+- Payment Verification.
+- Admin Permission Checks.
+- Student Data Isolation.
+
+Protect against unauthorized access, SQL injection, XSS and other common web vulnerabilities.
+
+Never allow students to manipulate their marks, subscription status or test results.
+
+---
+
+PART 18: UI AND DESIGN
+
+26. Design Guidelines
+
+Use a premium educational design.
+
+Color palette:
+
+- Navy Blue.
+- Emerald Green.
+- White.
+- Light Grey.
+
+Design requirements:
+
+- Modern dashboard.
+- Attractive cards.
+- Easy navigation.
+- Clear subject icons.
+- Progress charts.
+- Readable formulas.
+- Scientific diagrams.
+- Responsive examination interface.
+- Mobile bottom navigation.
+- Accessible typography.
+
+Avoid excessive animation.
+
+Prioritize fast loading and usability.
+
+---
+
+PART 19: CONTENT QUALITY CONTROL
+
+27. Educational Accuracy
+
+- Follow the official NEET-UG syllabus applicable to the examination year.
+- Separate NCERT-aligned content from additional practice.
+- Verify all question answer keys.
+- Provide scientifically correct explanations.
+- Avoid duplicate questions.
+- Do not fabricate Previous Year Questions.
+- Label PYQs only when verified against a reliable source.
+- Maintain question review status.
+- Allow administrators to correct errors.
+- Keep all translations accurate.
+- Maintain question source and verification details.
+
+Do not claim that unverified AI-generated content is officially approved.
+
+---
+
+PART 20: DEVELOPMENT PHASES
+
+28. Build in the Following Order
+
+Phase 1: Project Setup, UI Design and Database Architecture.
+
+Phase 2: Authentication and User Roles.
+
+Phase 3: Student Registration and Admin Admission Approval.
+
+Phase 4: Separate Student Login and Personal Dashboard.
+
+Phase 5: Subjects, Classes, Chapters and Syllabus.
+
+Phase 6: Study Material and Multilingual Support.
+
+Phase 7: Excel Question Import Module.
+
+Phase 8: Question Bank, Editing, Deletion and Important Marking.
+
+Phase 9: MCQ Practice Engine.
+
+Phase 10: Online Test and Full-Length Mock Examination.
+
+Phase 11: Personal Performance Analytics.
+
+Phase 12: Study Planner.
+
+Phase 13: Free and Premium Membership.
+
+Phase 14: Payment Integration.
+
+Phase 15: Security Testing, Backup and PWA.
+
+Phase 16: Final Deployment.
+
+Implement and test each phase before proceeding.
+
+---
+
+PART 21: MANDATORY TESTING
+
+29. Functional Testing Checklist
+
+Verify the following:
+
+- Student registration works.
+- Pending students cannot access protected modules.
+- Admin can approve or reject admissions.
+- Approved students can log in.
+- Each student has a separate dashboard.
+- Student A cannot access Student B's data.
+- Excel template downloads correctly.
+- Excel question import works.
+- Invalid rows are highlighted.
+- Duplicate questions are detected.
+- Existing questions update only through explicit update mode.
+- Questions can be edited.
+- Questions can be deleted or archived.
+- Important marking works.
+- Students can access Important Questions.
+- Practice tests work.
+- Mock tests work.
+- Negative marking is configurable.
+- Test results save correctly.
+- Personal analytics are accurate.
+- Premium restrictions work.
+- Unauthorized users cannot open Admin Panel.
+- Mobile, tablet and desktop layouts work.
+
+---
+
+PART 22: FINAL DEVELOPMENT INSTRUCTIONS
+
+30. Strict Development Rules
+
+1. Build a fully functional application, not just a static UI demo.
+2. Develop in phases.
+3. Test every feature.
+4. Do not leave non-functional buttons.
+5. Do not use fake payment success screens.
+6. Do not expose private student information.
+7. Use demo content only when clearly labelled.
+8. Maintain clean and maintainable code.
+9. Provide database setup instructions.
+10. Provide deployment documentation.
+11. Provide backup and restore instructions.
+12. Provide an Excel question template.
+13. Provide an Admin User Guide.
+14. Provide a Student User Guide.
+15. Optimize for low-cost operation without compromising essential security.
+
+STARTING INSTRUCTIONS
+
+First create:
+
+- Complete project folder structure.
+- Database schema.
+- Authentication architecture.
+- User role architecture.
+- Student admission workflow.
+- Admin dashboard design.
+- Student dashboard design.
+- Main responsive website design.
+
+Then implement the development phases one by one.
+
+Do not attempt to build all features in one untested step.
+
+FINAL PROJECT NAME: NEET SMART LEARNING SYSTEM
+
+FINAL GOAL: Create a secure, multilingual, scalable and affordable NEET-UG preparation platform with complete Admin Control, Excel Question Management, Student Admission Approval, Separate Student Accounts, Online Tests and Individual Performance Analytics.
