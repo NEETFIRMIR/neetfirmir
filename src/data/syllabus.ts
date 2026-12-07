@@ -1,4 +1,6 @@
 import type { ChapterMaterial, Language, LocalizedText } from '../types';
+import { BIOLOGY_CLASS_12_PART_1 } from './biologyClass12Part1';
+import { BIOLOGY_CLASS_12_PART_2 } from './biologyClass12Part2';
 
 export function pickText(text: LocalizedText | undefined, lang: Language): string {
   if (!text) return '';
@@ -403,71 +405,8 @@ export const SYLLABUS_CHAPTERS: ChapterMaterial[] = [
     ],
     diagramType: 'cell',
   },
-  {
-    id: 'bio-12-genetics',
-    subject: 'Biology',
-    subBranch: 'Zoology / Genetics',
-    classLevel: '12',
-    chapterNumber: 5,
-    chapterKey: 'Molecular Basis of Inheritance',
-    title: {
-      en: 'Molecular Basis of Inheritance',
-      mr: 'आनुवंशिकतेचा रेण्वीय आधार',
-      hi: 'वंशागति के आणविक आधार',
-    },
-    topics: [
-      { en: 'DNA Double Helix & Packaging', mr: 'DNA दुहेरी सर्पिल व पॅकेजिंग', hi: 'DNA द्विकुंडली और पैकेजिंग' },
-      { en: 'Replication, Transcription & Genetic Code', mr: 'प्रतिकृती, प्रतिलेखन व जनुकीय संकेत', hi: 'प्रतिकृति, अनुलेखन और आनुवंशिक कूट' },
-      { en: 'Lac Operon & Human Genome Project', mr: 'लॅक ओपेरॉन आणि मानवी जीनोम प्रकल्प', hi: 'लैक ओपेरॉन और मानव जीनोम परियोजना' },
-    ],
-    weightageNote: {
-      en: 'Highest yield in Biology · 5–7 questions typically',
-      mr: 'जीवशास्त्रातील सर्वाधिक महत्त्वाचे · 5–7 प्रश्न',
-      hi: 'जीव विज्ञान में सर्वाधिक महत्वपूर्ण · 5–7 प्रश्न',
-    },
-    introduction: {
-      en: 'Nucleic acids (DNA and RNA) carry genetic information across generations. This chapter details Chargaff’s rules, semi-conservative DNA replication, central dogma, and operon regulation.',
-      mr: 'न्यूक्लिक आम्ले (DNA व RNA) एका पिढीतून दुसऱ्या पिढीत आनुवंशिक माहिती वाहून नेतात. या प्रकरणात प्रतिकृती, प्रतिलेखन आणि लॅक ओपेरॉनचा सखोल अभ्यास आहे.',
-      hi: 'न्यूक्लिक अम्ल (DNA और RNA) पीढ़ी-दर-पीढ़ी आनुवंशिक सूचना ले जाते हैं। इसमें प्रतिकृति, अनुलेखन, आनुवंशिक कूट और लैक ओपेरॉन का विस्तृत अध्ययन है।',
-    },
-    objectives: [
-      { en: 'Apply Chargaff’s base-pairing ratios accurately.', mr: 'चारगॉफच्या नियमानुसार बेस प्रमाण काढणे.', hi: 'चारगाफ नियम से क्षार अनुपात निकालना।' },
-      { en: 'Trace DNA → RNA → Protein steps and enzymes.', mr: 'सेंट्रल डॉग्मा टप्पे व विकरे समजून घेणे.', hi: 'सेंट्रल डोग्मा के चरण और एंजाइम समझना।' },
-    ],
-    detailedNotes: [
-      {
-        heading: { en: '1. Semi-Conservative Replication', mr: '1. अर्ध-संरक्षी प्रतिकृती', hi: '1. अर्ध-संरक्षी प्रतिकृति' },
-        body: {
-          en: 'Proven experimentally in E. coli by Meselson and Stahl (1958) using heavy nitrogen (¹⁵N) and CsCl density gradient centrifugation. DNA polymerase catalyses polymerization only in the 5′ → 3′ direction.',
-          mr: 'मेसेलसन व स्टाल (1958) यांनी E. coli मध्ये ¹⁵N व CsCl अपकेंद्रण वापरून सिद्ध केले. DNA पॉलिमरेझ फक्त 5′ → 3′ दिशेने कार्य करते.',
-          hi: 'मेसेल्सन और स्टाल (1958) ने E. coli में ¹⁵N तथा CsCl घनत्व प्रवणता अपकेंद्रण द्वारा सिद्ध किया। DNA पॉलिमरेज़ केवल 5′ → 3′ दिशा में बहुलकीकरण करता है।',
-        },
-      },
-    ],
-    importantConcepts: [
-      { en: 'AUG is the dual-function start codon coding for Methionine (Met). Stop codons: UAA, UAG, UGA.', mr: 'AUG हा प्रारंभ संकेत (मेथिओनिन) आहे. समाप्ती संकेत: UAA, UAG, UGA.', hi: 'AUG प्रारंभन प्रकूट (मीथियोनीन) है। समापन प्रकूट: UAA, UAG, UGA।' },
-    ],
-    definitions: [
-      {
-        term: { en: 'Nucleosome', mr: 'न्यूक्लिओसोम', hi: 'न्यूक्लियोसोम' },
-        meaning: {
-          en: 'Negatively charged DNA (~200 bp) wrapped around a positively charged histone octamer.',
-          mr: 'धनप्रभारित हिस्टोन ऑक्टॅमरभोवती गुंडाळलेला ऋणप्रभारित DNA (~200 bp).',
-          hi: 'धनावेशित हिस्टोन अष्टक के चारों ओर लिपटा ऋणावेशित DNA (~200 bp)।',
-        },
-      },
-    ],
-    formulas: [
-      { label: { en: 'Chargaff’s Rule (dsDNA)', mr: 'चारगॉफचा नियम', hi: 'चारगाफ का नियम' }, expression: 'A = T,  G = C,  (A + G) / (T + C) = 1' },
-      { label: { en: 'B-DNA Pitch & Rise', mr: 'B-DNA मोजमाप', hi: 'B-DNA माप' }, expression: 'Pitch = 3.4 nm (10 bp), Rise = 0.34 nm/bp' },
-      { label: { en: 'Genetic Codons', mr: 'जनुकीय संकेत', hi: 'आनुवंशिक प्रकूट' }, expression: '4³ = 64 (61 sense + 3 stop)' },
-    ],
-    quickRevision: [
-      { en: 'In Lac Operon, allolactose / lactose acts as the inducer binding to the repressor protein.', mr: 'लॅक ओपेरॉनमध्ये लॅक्टोज प्रेरक (Inducer) म्हणून कार्य करते.', hi: 'लैक ओपेरॉन में लैक्टोज प्रेरक (Inducer) का कार्य करता है।' },
-    ],
-    diagramType: 'vascular',
-    isPremium: true,
-  },
+  ...BIOLOGY_CLASS_12_PART_1,
+  ...BIOLOGY_CLASS_12_PART_2,
 ];
 
 export const INDIAN_STATES = [
