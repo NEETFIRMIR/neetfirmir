@@ -279,6 +279,8 @@ export interface ChapterMaterial {
     answer: string;
   };
   diagramType?: 'circuit' | 'bohr' | 'vascular' | 'kinematics' | 'organic' | 'cell';
+  hasHtmlBook?: boolean;
+  htmlFileName?: string;
   isPremium?: boolean;
 }
 
@@ -305,6 +307,8 @@ export interface StudyMaterialDoc {
   quickRevisionEn?: string;
   quickRevisionMr?: string;
   quickRevisionHi?: string;
+  hasHtmlBook?: boolean;
+  htmlFileName?: string;
   isPremium: boolean;
   isActive: boolean;
   createdBy: string;

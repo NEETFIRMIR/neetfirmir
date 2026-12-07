@@ -234,6 +234,8 @@ export function studyMaterialDocToChapterMaterial(
     formulas,
     quickRevision,
     diagramType: fallbackDiagram,
+    hasHtmlBook: Boolean(doc.hasHtmlBook),
+    htmlFileName: doc.htmlFileName || undefined,
     isPremium: Boolean(doc.isPremium),
   };
 }
@@ -664,3 +666,46 @@ export async function exportStudyMaterialsToWord(
   const blob = await Packer.toBlob(doc);
   triggerBlobDownload(blob, fileName);
 }
+
+// =====================================
+// HTML Book / Interactive App Helpers
+// =====================================
+export const MAX_HTML_BOOK_CHARS = 750_000;
+
+export async function readHtmlBookFile(file: File): Promise<{
+  htmlCode: string;
+  fileName: string;
+  extractedTitle: string;
+}> {
+  if (!/\.(html|htm)$/i.test(file.name)) {
+    throw new Error('Please upload an .html or .htm file.');
+  }
+  if (file.size > 900 * 1024) {
+    throw new Error('HTML file is too large. Please keep it under 750 KB.');
+  }
+  const text = (await file.text()).trim();
+  if (!text) {
+    throw new Error('The uploaded HTML file is empty.');
+  }
+  if (text.length > MAX_HTML_BOOK_CHARS) {
+    throw new Error(
+      `HTML code is ${(text.length / 1024).toFixed(0)} KB, which exceeds the 750 KB limit per chapter.`
+    );
+  }
+  const titleMatch = text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const rawTitle = titleMatch
+    ? titleMatch[1].replace(/\s+/g, ' ').trim()
+    : file.name.replace(/\.(html|htm)$/i, '').replace(/[_-]+/g, ' ').trim();
+  return {
+    htmlCode: text,
+    fileName: file.name.slice(0, 180),
+    extractedTitle: rawTitle.slice(0, 180) || 'HTML Interactive Book',
+  };
+}
+
+export function downloadHtmlBookFile(htmlCode: string, fileName = 'NEET_Study_Book.html'): void {
+  const safeName = fileName.endsWith('.html') || fileName.endsWith('.htm') ? fileName : `${fileName}.html`;
+  const blob = new Blob([htmlCode], { type: 'text/html;charset=utf-8' });
+  triggerBlobDownload(blob, safeName);
+}
+

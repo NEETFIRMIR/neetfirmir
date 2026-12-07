@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
-import { BookOpen, ChevronRight, Lock, Plus, Trash2 } from 'lucide-react';
+import { addDoc, collection, deleteDoc, doc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { BookOpen, ChevronRight, Code2, Lock, Maximize2, Plus, RotateCw, Trash2, X } from 'lucide-react';
 import { pickText, SYLLABUS_CHAPTERS } from '../../data/syllabus';
 import { subjectLabel, TRANSLATIONS } from '../../i18n/translations';
 import { db, formatFirestoreDate, handleFirestoreError } from '../../lib/firebase';
@@ -27,7 +27,7 @@ interface Props {
   onOpenPlans: () => void;
 }
 
-type ReaderTab = 'notes' | 'formulas' | 'definitions' | 'revision' | 'my_notes';
+type ReaderTab = 'html_book' | 'notes' | 'formulas' | 'definitions' | 'revision' | 'my_notes';
 
 export const StudyMaterialView: React.FC<Props> = ({
   lang,
@@ -50,7 +50,13 @@ export const StudyMaterialView: React.FC<Props> = ({
   const [subjectFilter, setSubjectFilter] = useState<'All' | SubjectName>('All');
   const [classFilter, setClassFilter] = useState<'All' | '11' | '12'>('All');
   const [selectedChapter, setSelectedChapter] = useState<ChapterMaterial>(allChapters[0]);
-  const [tab, setTab] = useState<ReaderTab>('notes');
+  const [tab, setTab] = useState<ReaderTab>(allChapters[0]?.hasHtmlBook ? 'html_book' : 'notes');
+
+  const [htmlBookCache, setHtmlBookCache] = useState<Record<string, string>>({});
+  const [htmlBookLoading, setHtmlBookLoading] = useState(false);
+  const [htmlBookError, setHtmlBookError] = useState<string | null>(null);
+  const [htmlReloadKey, setHtmlReloadKey] = useState(0);
+  const [htmlFullscreen, setHtmlFullscreen] = useState(false);
 
   useEffect(() => {
     setSelectedChapter((prev) => {
@@ -79,6 +85,49 @@ export const StudyMaterialView: React.FC<Props> = ({
   );
 
   const locked = Boolean(selectedChapter.isPremium && !isPremium);
+  const selectedHtmlCode = selectedChapter.hasHtmlBook ? htmlBookCache[selectedChapter.id] : undefined;
+
+  useEffect(() => {
+    if (!selectedChapter.hasHtmlBook || locked) {
+      setHtmlBookError(null);
+      setHtmlBookLoading(false);
+      return;
+    }
+    if (htmlBookCache[selectedChapter.id]) {
+      setHtmlBookError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setHtmlBookLoading(true);
+    setHtmlBookError(null);
+
+    getDoc(doc(db, 'study_material_html', selectedChapter.id))
+      .then((snap) => {
+        if (cancelled) return;
+        if (snap.exists()) {
+          const data = snap.data() as { htmlCode?: string };
+          if (data.htmlCode) {
+            setHtmlBookCache((prev) => ({ ...prev, [selectedChapter.id]: data.htmlCode as string }));
+            return;
+          }
+        }
+        setHtmlBookError('HTML book content is not available for this chapter yet.');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setHtmlBookError(
+          'Unable to open this HTML book. If it is a Premium chapter, please upgrade your plan.'
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setHtmlBookLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedChapter.id, selectedChapter.hasHtmlBook, locked, htmlBookCache]);
 
   const handleSaveNote = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -166,7 +215,8 @@ export const StudyMaterialView: React.FC<Props> = ({
                 type="button"
                 onClick={() => {
                   setSelectedChapter(ch);
-                  setTab('notes');
+                  setTab(ch.hasHtmlBook ? 'html_book' : 'notes');
+                  setHtmlFullscreen(false);
                 }}
                 className={`w-full text-left p-4 transition-colors flex items-start justify-between gap-3 cursor-pointer ${
                   active ? 'bg-[#0F172A] text-white' : 'hover:bg-slate-50 text-slate-900'
@@ -175,12 +225,21 @@ export const StudyMaterialView: React.FC<Props> = ({
                 <div className="min-w-0">
                   <div className={`text-xs ${active ? 'text-emerald-300' : 'text-slate-500'}`}>
                     {subjectLabel(ch.subject, lang)} · {ch.subBranch} · Class {ch.classLevel}
+                    {ch.hasHtmlBook && (
+                      <span className={active ? 'text-indigo-200 font-semibold' : 'text-indigo-700 font-semibold'}>
+                        {' '}· HTML Book
+                      </span>
+                    )}
                   </div>
                   <p className="font-semibold text-sm mt-1 truncate">
                     {ch.chapterNumber}. {pickText(ch.title, lang)}
                   </p>
                   <p className={`text-xs mt-1 ${active ? 'text-slate-300' : 'text-slate-500'}`}>
                     {pickText(ch.weightageNote, lang)}
+                    {' · '}
+                    <span className={ch.isPremium ? (active ? 'text-amber-300 font-semibold' : 'text-amber-700 font-semibold') : ''}>
+                      {ch.isPremium ? 'Premium' : 'Free'}
+                    </span>
                   </p>
                 </div>
                 {isChLocked ? (
@@ -230,9 +289,11 @@ export const StudyMaterialView: React.FC<Props> = ({
           {locked ? (
             <div className="py-12 text-center max-w-md mx-auto">
               <Lock className="w-10 h-10 text-amber-600 mx-auto mb-3" />
-              <h3 className="text-lg font-bold text-[#0F172A]">Premium Chapter Material</h3>
+              <h3 className="text-lg font-bold text-[#0F172A]">
+                {selectedChapter.hasHtmlBook ? 'Premium Interactive HTML Book' : 'Premium Chapter Material'}
+              </h3>
               <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                This complete Class {selectedChapter.classLevel} chapter is included in Monthly, Quarterly, and Yearly Premium plans. Request an upgrade or contact your administrator to activate Premium access.
+                This complete Class {selectedChapter.classLevel} {selectedChapter.hasHtmlBook ? 'HTML study book' : 'chapter'} is reserved for Monthly, Quarterly, and Yearly Premium students. Upgrade your membership to open it immediately.
               </p>
               <button
                 type="button"
@@ -248,6 +309,9 @@ export const StudyMaterialView: React.FC<Props> = ({
               <div className="mt-5 flex items-center gap-1 overflow-x-auto pb-1 border-b border-slate-200">
                 {(
                   [
+                    ...(selectedChapter.hasHtmlBook
+                      ? ([['html_book', lang === 'mr' ? 'HTML बुक अ‍ॅप' : lang === 'hi' ? 'HTML बुक ऐप' : 'HTML Book App']] as [ReaderTab, string][])
+                      : []),
                     ['notes', t.chapterNotes],
                     ['formulas', t.formulas],
                     ['definitions', t.definitions],
@@ -261,7 +325,9 @@ export const StudyMaterialView: React.FC<Props> = ({
                     onClick={() => setTab(key)}
                     className={`px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       tab === key
-                        ? 'border-[#059669] text-[#0F172A]'
+                        ? key === 'html_book'
+                          ? 'border-indigo-700 text-indigo-800'
+                          : 'border-[#059669] text-[#0F172A]'
                         : 'border-transparent text-slate-500 hover:text-slate-900'
                     }`}
                   >
@@ -271,6 +337,62 @@ export const StudyMaterialView: React.FC<Props> = ({
               </div>
 
               <div className="mt-6 space-y-6">
+                {tab === 'html_book' && selectedChapter.hasHtmlBook && (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                        <Code2 className="w-4 h-4 text-indigo-700" />
+                        <span>Interactive HTML Study Book</span>
+                        <span className="text-slate-300">·</span>
+                        <span className={selectedChapter.isPremium ? 'text-amber-700' : 'text-emerald-700'}>
+                          {selectedChapter.isPremium ? 'Premium' : 'Free'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setHtmlReloadKey((k) => k + 1)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
+                        >
+                          <RotateCw className="w-3.5 h-3.5" />
+                          Reload
+                        </button>
+                        {selectedHtmlCode && (
+                          <button
+                            type="button"
+                            onClick={() => setHtmlFullscreen(true)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0F172A] rounded-lg hover:bg-slate-800 cursor-pointer"
+                          >
+                            <Maximize2 className="w-3.5 h-3.5" />
+                            Full Screen
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {htmlBookLoading ? (
+                      <div className="h-[460px] flex items-center justify-center border border-slate-200 rounded-xl bg-slate-50 text-sm text-slate-500">
+                        Loading interactive HTML book...
+                      </div>
+                    ) : htmlBookError ? (
+                      <div className="p-8 text-center border border-rose-200 rounded-xl bg-rose-50 text-sm text-rose-800">
+                        {htmlBookError}
+                      </div>
+                    ) : selectedHtmlCode ? (
+                      <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                        <iframe
+                          key={`${selectedChapter.id}-${htmlReloadKey}`}
+                          title={pickText(selectedChapter.title, lang)}
+                          srcDoc={selectedHtmlCode}
+                          sandbox="allow-scripts allow-forms"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-[600px] bg-white border-0"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+
                 {tab === 'notes' && (
                   <>
                     <div>
@@ -450,6 +572,50 @@ export const StudyMaterialView: React.FC<Props> = ({
           )}
         </div>
       </div>
+
+      {/* Fullscreen Sandboxed HTML Book Reader */}
+      {htmlFullscreen && !locked && selectedHtmlCode && (
+        <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-[1px] flex flex-col p-2 sm:p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 flex-1 flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#0F172A] truncate">
+                  {pickText(selectedChapter.title, lang)}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  {subjectLabel(selectedChapter.subject, lang)} · Class {selectedChapter.classLevel} · Interactive HTML Book
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHtmlReloadKey((k) => k + 1)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  Reload
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHtmlFullscreen(false)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0F172A] rounded-lg hover:bg-slate-800 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                  Exit Full Screen
+                </button>
+              </div>
+            </div>
+            <iframe
+              key={`fs-${selectedChapter.id}-${htmlReloadKey}`}
+              title={`Fullscreen: ${pickText(selectedChapter.title, lang)}`}
+              srcDoc={selectedHtmlCode}
+              sandbox="allow-scripts allow-forms"
+              referrerPolicy="no-referrer"
+              className="w-full flex-1 bg-white border-0"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -4,12 +4,15 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   serverTimestamp,
+  setDoc,
   updateDoc,
 } from 'firebase/firestore';
 import {
   BookOpen,
   CheckCircle2,
+  Code2,
   Download,
   Edit3,
   Eye,
@@ -17,6 +20,7 @@ import {
   FileSpreadsheet,
   FileText,
   Lock,
+  Maximize2,
   Plus,
   Search,
   Sparkles,
@@ -35,11 +39,14 @@ import {
 } from '../../types';
 import {
   chapterMaterialToPayload,
+  downloadHtmlBookFile,
   downloadStudyMaterialExcelTemplate,
   exportStudyMaterialsToExcel,
   exportStudyMaterialsToWord,
+  MAX_HTML_BOOK_CHARS,
   parseStudyMaterialExcelFile,
   parseStudyMaterialWordFile,
+  readHtmlBookFile,
   type StudyMaterialPayload,
 } from '../../utils/studyMaterialIO';
 
@@ -117,6 +124,8 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
 }) => {
   const excelInputRef = useRef<HTMLInputElement | null>(null);
   const wordInputRef = useRef<HTMLInputElement | null>(null);
+  const htmlQuickInputRef = useRef<HTMLInputElement | null>(null);
+  const htmlModalInputRef = useRef<HTMLInputElement | null>(null);
 
   const [search, setSearch] = useState('');
   const [subjectFilter, setSubjectFilter] = useState<'All' | SubjectName>('All');
@@ -129,9 +138,20 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingHadHtml, setEditingHadHtml] = useState(false);
   const [editorSourceNote, setEditorSourceNote] = useState<string | null>(null);
-  const [langTab, setLangTab] = useState<'en' | 'mr' | 'hi'>('en');
+  const [langTab, setLangTab] = useState<'en' | 'mr' | 'hi' | 'html'>('en');
   const [form, setForm] = useState<StudyMaterialPayload>(EMPTY_FORM);
+
+  const [htmlCode, setHtmlCode] = useState('');
+  const [htmlFileName, setHtmlFileName] = useState('');
+  const [loadingHtml, setLoadingHtml] = useState(false);
+  const [showEditorHtmlPreview, setShowEditorHtmlPreview] = useState(false);
+  const [previewModal, setPreviewModal] = useState<{
+    title: string;
+    isPremium: boolean;
+    code: string;
+  } | null>(null);
 
   const writeAudit = async (action: string, targetId: string, details: string) => {
     try {
@@ -184,14 +204,23 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
   const stats = useMemo(() => {
     const active = materials.filter((m) => m.isActive).length;
     const premium = materials.filter((m) => m.isPremium).length;
-    const trilingual = materials.filter((m) => m.titleMr || m.titleHi).length;
-    return { total: materials.length, active, premium, trilingual };
+    const htmlBooks = materials.filter((m) => m.hasHtmlBook).length;
+    return { total: materials.length, active, premium, htmlBooks };
   }, [materials]);
 
-  const openCreateModal = (prefill?: Partial<StudyMaterialPayload>, sourceNote?: string) => {
+  const openCreateModal = (
+    prefill?: Partial<StudyMaterialPayload>,
+    sourceNote?: string,
+    initialTab: 'en' | 'mr' | 'hi' | 'html' = 'en',
+    initialHtml?: { code: string; fileName: string }
+  ) => {
     setEditingId(null);
+    setEditingHadHtml(false);
     setEditorSourceNote(sourceNote || null);
-    setLangTab('en');
+    setLangTab(initialTab);
+    setHtmlCode(initialHtml?.code || '');
+    setHtmlFileName(initialHtml?.fileName || '');
+    setShowEditorHtmlPreview(false);
     setForm({
       ...EMPTY_FORM,
       chapterNumber: materials.length + 1,
@@ -200,10 +229,14 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
     setEditorOpen(true);
   };
 
-  const openEditModal = (docItem: StudyMaterialDoc) => {
+  const openEditModal = async (docItem: StudyMaterialDoc) => {
     setEditingId(docItem.id);
+    setEditingHadHtml(Boolean(docItem.hasHtmlBook));
     setEditorSourceNote(null);
-    setLangTab('en');
+    setLangTab(docItem.hasHtmlBook ? 'html' : 'en');
+    setHtmlCode('');
+    setHtmlFileName(docItem.htmlFileName || '');
+    setShowEditorHtmlPreview(false);
     setForm({
       subject: docItem.subject,
       subBranch: docItem.subBranch || '',
@@ -230,51 +263,105 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
       isActive: docItem.isActive,
     });
     setEditorOpen(true);
+
+    if (docItem.hasHtmlBook) {
+      setLoadingHtml(true);
+      try {
+        const snap = await getDoc(doc(db, 'study_material_html', docItem.id));
+        if (snap.exists()) {
+          const data = snap.data() as { htmlCode?: string; fileName?: string };
+          setHtmlCode(data.htmlCode || '');
+          setHtmlFileName(data.fileName || docItem.htmlFileName || '');
+        }
+      } catch {
+        fail('Could not load saved HTML book code for editing.');
+      } finally {
+        setLoadingHtml(false);
+      }
+    }
   };
 
   const handleSaveChapter = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = sanitizePayload(form);
+    const trimmedHtml = htmlCode.trim();
     if (cleaned.titleEn.length < 2) {
       fail('Chapter English title must be at least 2 characters.');
       return;
     }
+    if (trimmedHtml.length > MAX_HTML_BOOK_CHARS) {
+      fail(
+        `HTML Book code is ${(trimmedHtml.length / 1024).toFixed(0)} KB. Maximum allowed size is 750 KB per chapter.`
+      );
+      return;
+    }
     if (!cleaned.introductionEn) {
-      cleaned.introductionEn = `NCERT-aligned study notes for ${cleaned.titleEn}.`;
+      cleaned.introductionEn = trimmedHtml
+        ? `Interactive HTML Study Book for ${cleaned.titleEn}.`
+        : `NCERT-aligned study notes for ${cleaned.titleEn}.`;
     }
     if (!cleaned.detailedNotesEn) {
       cleaned.detailedNotesEn = cleaned.introductionEn;
     }
 
+    const hasHtmlBook = trimmedHtml.length > 0;
+    const safeFileName = hasHtmlBook
+      ? (htmlFileName.trim() || `${cleaned.titleEn.replace(/[^a-z0-9]+/gi, '_')}.html`).slice(0, 180)
+      : '';
+
     setBusy(true);
     setErrorMsg(null);
     try {
+      let targetId = editingId;
       if (editingId) {
         const ref = doc(db, 'study_materials', editingId);
         await updateDoc(ref, {
           ...cleaned,
+          hasHtmlBook,
+          htmlFileName: safeFileName,
           updatedAt: serverTimestamp(),
         });
-        await writeAudit(
-          'UPDATE_STUDY_MATERIAL',
-          editingId,
-          `${cleaned.subject} Cl.${cleaned.classLevel} — ${cleaned.titleEn}`
-        );
-        notify(`Updated "${cleaned.titleEn}". Students now see the latest version.`);
       } else {
         const ref = await addDoc(collection(db, 'study_materials'), {
           ...cleaned,
+          hasHtmlBook,
+          htmlFileName: safeFileName,
           createdBy: profile.email.slice(0, 160),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-        await writeAudit(
-          'CREATE_STUDY_MATERIAL',
-          ref.id,
-          `${cleaned.subject} Cl.${cleaned.classLevel} — ${cleaned.titleEn}`
-        );
-        notify(`Added "${cleaned.titleEn}" to Study Material.`);
+        targetId = ref.id;
       }
+
+      if (targetId) {
+        if (hasHtmlBook) {
+          await setDoc(doc(db, 'study_material_html', targetId), {
+            htmlCode: trimmedHtml,
+            fileName: safeFileName,
+            isPremium: cleaned.isPremium,
+            isActive: cleaned.isActive,
+            updatedBy: profile.email.slice(0, 160),
+            updatedAt: serverTimestamp(),
+          });
+        } else if (editingHadHtml) {
+          try {
+            await deleteDoc(doc(db, 'study_material_html', targetId));
+          } catch {
+            // ignore if already removed
+          }
+        }
+      }
+
+      await writeAudit(
+        editingId ? 'UPDATE_STUDY_MATERIAL' : 'CREATE_STUDY_MATERIAL',
+        targetId || 'unknown',
+        `${cleaned.subject} Cl.${cleaned.classLevel} — ${cleaned.titleEn}${hasHtmlBook ? ' [HTML Book]' : ''} (${cleaned.isPremium ? 'Premium' : 'Free'})`
+      );
+      notify(
+        editingId
+          ? `Updated "${cleaned.titleEn}" (${cleaned.isPremium ? 'Premium' : 'Free'}). Students now see the latest version.`
+          : `Added "${cleaned.titleEn}" (${cleaned.isPremium ? 'Premium' : 'Free'})${hasHtmlBook ? ' with HTML Book' : ''}.`
+      );
       setEditorOpen(false);
       await onMaterialsChanged();
     } catch (err) {
@@ -294,6 +381,13 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
     setErrorMsg(null);
     try {
       await deleteDoc(doc(db, 'study_materials', item.id));
+      if (item.hasHtmlBook) {
+        try {
+          await deleteDoc(doc(db, 'study_material_html', item.id));
+        } catch {
+          // ignore if missing
+        }
+      }
       await writeAudit('DELETE_STUDY_MATERIAL', item.id, `${item.subject} — ${item.titleEn}`);
       setConfirmDeleteId(null);
       notify(`Deleted "${item.titleEn}".`);
@@ -315,6 +409,17 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
         [field]: nextVal,
         updatedAt: serverTimestamp(),
       });
+      if (item.hasHtmlBook) {
+        try {
+          await updateDoc(doc(db, 'study_material_html', item.id), {
+            [field]: nextVal,
+            updatedBy: profile.email.slice(0, 160),
+            updatedAt: serverTimestamp(),
+          });
+        } catch {
+          // ignore if HTML payload doc does not exist
+        }
+      }
       await writeAudit(
         'UPDATE_STUDY_MATERIAL',
         item.id,
@@ -324,11 +429,84 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
       notify(
         field === 'isActive'
           ? `"${item.titleEn}" is now ${nextVal ? 'visible to students' : 'hidden'}.`
-          : `"${item.titleEn}" marked as ${nextVal ? 'Premium' : 'Free'}.`
+          : `"${item.titleEn}" marked as ${nextVal ? 'Premium (Paid Students Only)' : 'Free (All Students)'}.`
       );
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `study_materials/${item.id}`);
       fail('Failed to update chapter flag.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleQuickUploadHtml = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setErrorMsg(null);
+    try {
+      const parsed = await readHtmlBookFile(file);
+      openCreateModal(
+        {
+          titleEn: parsed.extractedTitle,
+          chapterKey: parsed.extractedTitle.slice(0, 140),
+          introductionEn: `Interactive HTML Study Book (${parsed.fileName}).`,
+          weightageNoteEn: 'Interactive HTML Book',
+        },
+        `Loaded "${parsed.fileName}" (${(parsed.htmlCode.length / 1024).toFixed(1)} KB). Choose Subject, Class & Free/Premium access, then click Save Chapter.`,
+        'html',
+        { code: parsed.htmlCode, fileName: parsed.fileName }
+      );
+    } catch (err) {
+      fail(err instanceof Error ? err.message : 'Could not read HTML file.');
+    }
+  };
+
+  const handleModalUploadHtml = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setErrorMsg(null);
+    try {
+      const parsed = await readHtmlBookFile(file);
+      setHtmlCode(parsed.htmlCode);
+      setHtmlFileName(parsed.fileName);
+      if (!form.titleEn.trim()) {
+        setForm((prev) => ({
+          ...prev,
+          titleEn: parsed.extractedTitle,
+          chapterKey: prev.chapterKey || parsed.extractedTitle.slice(0, 140),
+        }));
+      }
+      setEditorSourceNote(
+        `Attached "${parsed.fileName}" (${(parsed.htmlCode.length / 1024).toFixed(1)} KB). Click Live Preview or Save Chapter.`
+      );
+    } catch (err) {
+      fail(err instanceof Error ? err.message : 'Could not read HTML file.');
+    }
+  };
+
+  const handleOpenRowHtmlPreview = async (item: StudyMaterialDoc) => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const snap = await getDoc(doc(db, 'study_material_html', item.id));
+      if (!snap.exists()) {
+        fail('HTML book code was not found for this chapter.');
+        return;
+      }
+      const data = snap.data() as { htmlCode?: string };
+      if (!data.htmlCode) {
+        fail('HTML book code is empty.');
+        return;
+      }
+      setPreviewModal({
+        title: item.titleEn,
+        isPremium: item.isPremium,
+        code: data.htmlCode,
+      });
+    } catch {
+      fail('Failed to load HTML book preview.');
     } finally {
       setBusy(false);
     }
@@ -530,16 +708,16 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
           <p className="text-2xl font-bold text-amber-700 tabular-nums mt-1">{stats.premium}</p>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500">Marathi / Hindi Added</p>
-          <p className="text-2xl font-bold text-indigo-700 tabular-nums mt-1">{stats.trilingual}</p>
+          <p className="text-xs font-medium text-slate-500">HTML Books</p>
+          <p className="text-2xl font-bold text-indigo-700 tabular-nums mt-1">{stats.htmlBooks}</p>
         </div>
       </div>
 
-      {/* Excel & Word Import / Export Bar */}
+      {/* Excel, Word & HTML Book Import / Export Bar */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide mr-1">
-            Excel (.xlsx)
+            Excel
           </span>
           <button
             type="button"
@@ -559,7 +737,7 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 disabled:opacity-50"
           >
             <Upload className="w-3.5 h-3.5" />
-            Import Excel
+            Import
           </button>
           <button
             type="button"
@@ -568,7 +746,7 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
-            Export Excel
+            Export
           </button>
           <input
             ref={excelInputRef}
@@ -581,7 +759,7 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide mr-1">
-            Word (.docx)
+            Word
           </span>
           <button
             type="button"
@@ -590,7 +768,7 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 disabled:opacity-50"
           >
             <Upload className="w-3.5 h-3.5" />
-            Import Word
+            Import
           </button>
           <button
             type="button"
@@ -599,13 +777,50 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
           >
             <FileText className="w-3.5 h-3.5 text-blue-700" />
-            Export Word
+            Export
           </button>
           <input
             ref={wordInputRef}
             type="file"
             accept=".docx"
             onChange={handleImportWord}
+            className="hidden"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide mr-1">
+            HTML Book
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => htmlQuickInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 disabled:opacity-50"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Upload .html
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              openCreateModal(
+                { weightageNoteEn: 'Interactive HTML Book' },
+                'Paste your HTML / CSS / JS book code below and choose Free or Premium student access.',
+                'html'
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Code2 className="w-3.5 h-3.5 text-indigo-700" />
+            Paste HTML Code
+          </button>
+          <input
+            ref={htmlQuickInputRef}
+            type="file"
+            accept=".html,.htm"
+            onChange={handleQuickUploadHtml}
             className="hidden"
           />
         </div>
@@ -707,7 +922,14 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
                       )}
                     </td>
                     <td className="py-3.5 px-4 min-w-[240px]">
-                      <div className="font-semibold text-[#0F172A]">{item.titleEn}</div>
+                      <div className="font-semibold text-[#0F172A]">
+                        {item.titleEn}
+                        {item.hasHtmlBook && (
+                          <span className="ml-2 text-xs font-semibold text-indigo-700">
+                            · HTML Book
+                          </span>
+                        )}
+                      </div>
                       {(item.titleMr || item.titleHi) && (
                         <div className="text-xs text-slate-500 mt-0.5">
                           {[item.titleMr, item.titleHi].filter(Boolean).join(' · ')}
@@ -764,6 +986,17 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
                         </div>
                       ) : (
                         <div className="inline-flex items-center gap-1">
+                          {item.hasHtmlBook && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              title="Preview HTML Book"
+                              onClick={() => handleOpenRowHtmlPreview(item)}
+                              className="p-1.5 text-indigo-600 hover:text-indigo-900 hover:bg-indigo-50 rounded-md"
+                            >
+                              <Code2 className="w-4 h-4" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             disabled={busy}
@@ -924,23 +1157,67 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* Language Tabs */}
+              {/* Student Access Selector (Free vs Premium) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-200 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, isPremium: false })}
+                  className={`text-left p-3 rounded-xl border transition-colors ${
+                    !form.isPremium
+                      ? 'border-emerald-600 bg-emerald-50/70'
+                      : 'border-slate-200 bg-white hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+                    <Unlock className="w-4 h-4 text-emerald-700" />
+                    Free — All Approved Students
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-1">
+                    Open to both Free and Premium students immediately.
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, isPremium: true })}
+                  className={`text-left p-3 rounded-xl border transition-colors ${
+                    form.isPremium
+                      ? 'border-amber-600 bg-amber-50/70'
+                      : 'border-slate-200 bg-white hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+                    <Lock className="w-4 h-4 text-amber-700" />
+                    Premium — Paid Students Only
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-1">
+                    Locked for Free students (enforced by server rules). Only Premium members can open it.
+                  </p>
+                </button>
+              </div>
+
+              {/* Language & HTML Book Tabs */}
               <div className="border-t border-slate-200 pt-4">
-                <div className="flex items-center gap-2 border-b border-slate-200 mb-4">
+                <div className="flex items-center gap-2 border-b border-slate-200 mb-4 overflow-x-auto">
                   {(
                     [
-                      { id: 'en', label: 'English (Required)' },
+                      { id: 'en', label: 'English (Title required)' },
                       { id: 'mr', label: 'मराठी (Marathi)' },
                       { id: 'hi', label: 'हिन्दी (Hindi)' },
+                      {
+                        id: 'html',
+                        label: htmlCode.trim() ? 'HTML Book App (Attached)' : 'HTML Book App (.html)',
+                      },
                     ] as const
                   ).map((tItem) => (
                     <button
                       key={tItem.id}
                       type="button"
                       onClick={() => setLangTab(tItem.id)}
-                      className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px transition-colors ${
+                      className={`px-3 py-2 text-xs font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${
                         langTab === tItem.id
-                          ? 'border-[#0F172A] text-[#0F172A]'
+                          ? tItem.id === 'html'
+                            ? 'border-indigo-700 text-indigo-800'
+                            : 'border-[#0F172A] text-[#0F172A]'
                           : 'border-transparent text-slate-500 hover:text-slate-700'
                       }`}
                     >
@@ -1097,6 +1374,127 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
                     </div>
                   </div>
                 )}
+
+                {langTab === 'html' && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Chapter / Book Title (English) *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={form.titleEn}
+                        onChange={(e) => setForm({ ...form, titleEn: e.target.value })}
+                        placeholder="e.g. Human Physiology Interactive Book"
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => htmlModalInputRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          Upload .html File
+                        </button>
+                        {htmlCode.trim() && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setShowEditorHtmlPreview((v) => !v)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                            >
+                              <Maximize2 className="w-3.5 h-3.5" />
+                              {showEditorHtmlPreview ? 'Hide Preview' : 'Live Preview'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadHtmlBookFile(
+                                  htmlCode,
+                                  htmlFileName || `${form.titleEn || 'study_book'}.html`
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              Download .html
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setHtmlCode('');
+                                setHtmlFileName('');
+                                setShowEditorHtmlPreview(false);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Remove
+                            </button>
+                          </>
+                        )}
+                        <input
+                          ref={htmlModalInputRef}
+                          type="file"
+                          accept=".html,.htm"
+                          onChange={handleModalUploadHtml}
+                          className="hidden"
+                        />
+                      </div>
+                      <span
+                        className={`text-xs tabular-nums font-medium ${
+                          htmlCode.length > MAX_HTML_BOOK_CHARS
+                            ? 'text-rose-700 font-bold'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        {(htmlCode.length / 1024).toFixed(1)} KB / 750 KB
+                      </span>
+                    </div>
+
+                    {loadingHtml ? (
+                      <div className="p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 rounded-lg">
+                        Loading saved HTML book code...
+                      </div>
+                    ) : showEditorHtmlPreview && htmlCode.trim() ? (
+                      <div className="border border-slate-300 rounded-xl overflow-hidden bg-white">
+                        <div className="px-3 py-1.5 bg-slate-100 border-b border-slate-200 text-[11px] font-semibold text-slate-600 flex items-center justify-between">
+                          <span>Sandboxed Student Preview ({form.isPremium ? 'Premium' : 'Free'})</span>
+                          <span>{htmlFileName || 'inline.html'}</span>
+                        </div>
+                        <iframe
+                          title="HTML Book Live Preview"
+                          srcDoc={htmlCode}
+                          sandbox="allow-scripts allow-forms"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-[380px] bg-white border-0"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          HTML Book / Interactive App Code (complete HTML with CSS &amp; JS)
+                        </label>
+                        <textarea
+                          rows={12}
+                          value={htmlCode}
+                          onChange={(e) => setHtmlCode(e.target.value)}
+                          placeholder="<!DOCTYPE html>&#10;<html>&#10;  <head><style>body{font-family:sans-serif;padding:24px}</style></head>&#10;  <body><h1>Interactive NEET Chapter</h1>...</body>&#10;</html>"
+                          spellCheck={false}
+                          className="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        />
+                        <p className="text-[11px] text-slate-500 mt-1">
+                          Runs safely inside an isolated sandbox frame for students. Only authorized {form.isPremium ? 'Premium' : 'Approved'} students can open this book.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Topics, Formulas, Definitions */}
@@ -1178,6 +1576,38 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Fullscreen Admin HTML Book Preview Modal */}
+      {previewModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-[1px] flex flex-col p-3 sm:p-5">
+          <div className="bg-white rounded-2xl border border-slate-200 flex-1 flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-[#0F172A] truncate">
+                  {previewModal.title}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Admin Sandboxed Preview · {previewModal.isPremium ? 'Premium Students Only' : 'Free (All Students)'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewModal(null)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+                Close
+              </button>
+            </div>
+            <iframe
+              title={`Preview: ${previewModal.title}`}
+              srcDoc={previewModal.code}
+              sandbox="allow-scripts allow-forms"
+              referrerPolicy="no-referrer"
+              className="w-full flex-1 bg-white border-0"
+            />
           </div>
         </div>
       )}

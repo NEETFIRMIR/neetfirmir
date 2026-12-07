@@ -72,6 +72,13 @@ service cloud.firestore {
       );
     }
 
+    function isPremiumMember() {
+      return isContentAdmin() || (
+        isApprovedUser() &&
+        userDoc().data.membershipPlan != 'FREE'
+      );
+    }
+
     function optStr(data, key, maxLen) {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
     }
@@ -380,6 +387,7 @@ service cloud.firestore {
           'topicsText', 'detailedNotesEn', 'detailedNotesMr', 'detailedNotesHi',
           'formulasText', 'definitionsText',
           'quickRevisionEn', 'quickRevisionMr', 'quickRevisionHi',
+          'hasHtmlBook', 'htmlFileName',
           'isPremium', 'isActive', 'createdBy', 'createdAt', 'updatedAt'
         ]) &&
         data.subject in ['Physics', 'Chemistry', 'Biology'] &&
@@ -403,10 +411,27 @@ service cloud.firestore {
         optStr(data, 'quickRevisionEn', 12000) &&
         optStr(data, 'quickRevisionMr', 12000) &&
         optStr(data, 'quickRevisionHi', 12000) &&
+        (!('hasHtmlBook' in data) || data.hasHtmlBook is bool) &&
+        optStr(data, 'htmlFileName', 180) &&
         data.isPremium is bool &&
         data.isActive is bool &&
         data.createdBy is string && data.createdBy.size() <= 160 &&
         data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudyMaterialHtml(data) {
+      return data.keys().hasAll([
+          'htmlCode', 'isPremium', 'isActive', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'htmlCode', 'fileName', 'isPremium', 'isActive', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.htmlCode is string && data.htmlCode.size() >= 1 && data.htmlCode.size() <= 750000 &&
+        optStr(data, 'fileName', 180) &&
+        data.isPremium is bool &&
+        data.isActive is bool &&
+        data.updatedBy is string && data.updatedBy.size() <= 160 &&
         data.updatedAt is timestamp;
     }
 
@@ -619,6 +644,25 @@ service cloud.firestore {
         isContentAdmin();
       allow update: if isValidId(materialId) && isValidStudyMaterial(incoming()) &&
         incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isContentAdmin();
+      allow delete: if isValidId(materialId) && isContentAdmin();
+    }
+
+    // Separate HTML Book / Interactive App payloads with server-enforced Free vs Premium access
+    match /study_material_html/{materialId} {
+      allow get: if isValidId(materialId) && (
+        isContentAdmin() || (
+          isApprovedUser() &&
+          existing().isActive == true &&
+          (existing().isPremium == false || isPremiumMember())
+        )
+      );
+      allow list: if isContentAdmin();
+      allow create: if isValidId(materialId) && isValidStudyMaterialHtml(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isContentAdmin();
+      allow update: if isValidId(materialId) && isValidStudyMaterialHtml(incoming()) &&
         incoming().updatedAt == request.time &&
         isContentAdmin();
       allow delete: if isValidId(materialId) && isContentAdmin();
