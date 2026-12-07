@@ -210,6 +210,77 @@ export function downloadErrorReport(rows: ParsedExcelRow[]): void {
   XLSX.writeFile(wb, 'NEET_Import_Error_Report.xlsx');
 }
 
+export function downloadSimpleExcelTemplate(): void {
+  const simpleCols = [
+    'Subject',
+    'Class',
+    'Chapter',
+    'Question',
+    'Option_A',
+    'Option_B',
+    'Option_C',
+    'Option_D',
+    'Correct_Answer',
+    'Explanation',
+    'Difficulty',
+    'Is_Important',
+  ];
+  const sampleRows = [
+    {
+      Subject: 'Physics',
+      Class: '12',
+      Chapter: 'Current Electricity',
+      Question: 'What is the SI unit of electrical conductance?',
+      Option_A: 'Ohm',
+      Option_B: 'Siemens',
+      Option_C: 'Volt',
+      Option_D: 'Watt',
+      Correct_Answer: 'B',
+      Explanation: 'Conductance G = 1/R, and its SI unit is Siemens (S) or Ω⁻¹.',
+      Difficulty: 'Easy',
+      Is_Important: 'FALSE',
+    },
+    {
+      Subject: 'Biology',
+      Class: '12',
+      Chapter: 'Molecular Basis of Inheritance',
+      Question: 'Which nitrogenous base is present in RNA instead of thymine?',
+      Option_A: 'Adenine',
+      Option_B: 'Guanine',
+      Option_C: 'Uracil',
+      Option_D: 'Cytosine',
+      Correct_Answer: 'C',
+      Explanation: 'RNA contains uracil (U) in place of thymine (T), which is present in DNA.',
+      Difficulty: 'Easy',
+      Is_Important: 'TRUE',
+    },
+  ];
+  const ws = XLSX.utils.json_to_sheet(sampleRows, { header: simpleCols });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Easy_Questions');
+  XLSX.writeFile(wb, 'NEET_Easy_Question_Template.xlsx');
+}
+
+function getFlexibleCell(rowObj: Record<string, unknown>, aliases: string[], maxLen: number): string {
+  for (const key of aliases) {
+    if (key in rowObj && rowObj[key] !== '' && rowObj[key] !== null && rowObj[key] !== undefined) {
+      return cleanStr(rowObj[key], maxLen);
+    }
+  }
+  const normalizedMap = new Map<string, unknown>();
+  for (const [k, v] of Object.entries(rowObj)) {
+    normalizedMap.set(k.toLowerCase().replace(/[^a-z0-9]/g, ''), v);
+  }
+  for (const key of aliases) {
+    const norm = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const val = normalizedMap.get(norm);
+    if (val !== '' && val !== null && val !== undefined) {
+      return cleanStr(val, maxLen);
+    }
+  }
+  return '';
+}
+
 export async function parseAndValidateExcelFile(
   file: File,
   existingQuestions: Question[]
@@ -256,29 +327,79 @@ export async function parseAndValidateExcelFile(
 
   return jsonRows.map((rowObj, idx) => {
     const rowNumber = idx + 2;
-    const raw: Record<string, string> = {};
-    for (const col of EXCEL_TEMPLATE_COLUMNS) {
-      raw[col] = cleanStr(rowObj[col], 3000);
+    const raw: Record<string, string> = {
+      Question_ID: getFlexibleCell(rowObj, ['Question_ID', 'ID', 'Code', 'Q_ID'], 48),
+      Subject: getFlexibleCell(rowObj, ['Subject', 'Sub', 'subject_name'], 60),
+      Class: getFlexibleCell(rowObj, ['Class', 'Class_Level', 'Std', 'Standard'], 20),
+      Chapter: getFlexibleCell(rowObj, ['Chapter', 'Chapter_Name', 'Unit'], 140),
+      Topic: getFlexibleCell(rowObj, ['Topic', 'Subtopic', 'Topic_Name'], 140),
+      Question_English: getFlexibleCell(rowObj, ['Question_English', 'Question', 'Question_Text', 'Q', 'Prashn'], 2000),
+      Question_Marathi: getFlexibleCell(rowObj, ['Question_Marathi', 'Question_MR', 'Marathi_Question'], 2000),
+      Question_Hindi: getFlexibleCell(rowObj, ['Question_Hindi', 'Question_HI', 'Hindi_Question'], 2000),
+      Option_A_English: getFlexibleCell(rowObj, ['Option_A_English', 'Option_A', 'OptionA', 'A'], 600),
+      Option_B_English: getFlexibleCell(rowObj, ['Option_B_English', 'Option_B', 'OptionB', 'B'], 600),
+      Option_C_English: getFlexibleCell(rowObj, ['Option_C_English', 'Option_C', 'OptionC', 'C'], 600),
+      Option_D_English: getFlexibleCell(rowObj, ['Option_D_English', 'Option_D', 'OptionD', 'D'], 600),
+      Option_A_Marathi: getFlexibleCell(rowObj, ['Option_A_Marathi', 'Option_A_MR'], 600),
+      Option_B_Marathi: getFlexibleCell(rowObj, ['Option_B_Marathi', 'Option_B_MR'], 600),
+      Option_C_Marathi: getFlexibleCell(rowObj, ['Option_C_Marathi', 'Option_C_MR'], 600),
+      Option_D_Marathi: getFlexibleCell(rowObj, ['Option_D_Marathi', 'Option_D_MR'], 600),
+      Option_A_Hindi: getFlexibleCell(rowObj, ['Option_A_Hindi', 'Option_A_HI'], 600),
+      Option_B_Hindi: getFlexibleCell(rowObj, ['Option_B_Hindi', 'Option_B_HI'], 600),
+      Option_C_Hindi: getFlexibleCell(rowObj, ['Option_C_Hindi', 'Option_C_HI'], 600),
+      Option_D_Hindi: getFlexibleCell(rowObj, ['Option_D_Hindi', 'Option_D_HI'], 600),
+      Correct_Answer: getFlexibleCell(rowObj, ['Correct_Answer', 'Correct_Option', 'Answer', 'Ans', 'Correct'], 10),
+      Explanation_English: getFlexibleCell(rowObj, ['Explanation_English', 'Explanation', 'Solution', 'Hint'], 3000),
+      Explanation_Marathi: getFlexibleCell(rowObj, ['Explanation_Marathi', 'Explanation_MR'], 3000),
+      Explanation_Hindi: getFlexibleCell(rowObj, ['Explanation_Hindi', 'Explanation_HI'], 3000),
+      Difficulty: getFlexibleCell(rowObj, ['Difficulty', 'Level'], 20),
+      Question_Type: getFlexibleCell(rowObj, ['Question_Type', 'Type'], 30),
+      Is_Important: getFlexibleCell(rowObj, ['Is_Important', 'Important', 'IMP'], 10),
+      Is_Active: getFlexibleCell(rowObj, ['Is_Active', 'Active'], 10),
+      Source: getFlexibleCell(rowObj, ['Source'], 30),
+      Image_URL: getFlexibleCell(rowObj, ['Image_URL', 'Image'], 500),
+    };
+
+    // Fallback to Marathi/Hindi question if only regional text was supplied in easy mode
+    if (!raw.Question_English && (raw.Question_Marathi || raw.Question_Hindi)) {
+      raw.Question_English = raw.Question_Marathi || raw.Question_Hindi;
+    }
+    if (!raw.Option_A_English) raw.Option_A_English = raw.Option_A_Marathi || raw.Option_A_Hindi;
+    if (!raw.Option_B_English) raw.Option_B_English = raw.Option_B_Marathi || raw.Option_B_Hindi;
+    if (!raw.Option_C_English) raw.Option_C_English = raw.Option_C_Marathi || raw.Option_C_Hindi;
+    if (!raw.Option_D_English) raw.Option_D_English = raw.Option_D_Marathi || raw.Option_D_Hindi;
+
+    // Auto-fill Topic from Chapter when using Easy 11-column template
+    if (!raw.Topic && raw.Chapter) {
+      raw.Topic = raw.Chapter;
     }
 
     const errors: string[] = [];
 
-    const subject = VALID_SUBJECTS.find((s) => s.toLowerCase() === raw.Subject.toLowerCase());
+    const subjLower = raw.Subject.toLowerCase();
+    const subject: SubjectName | undefined =
+      VALID_SUBJECTS.find((s) => s.toLowerCase() === subjLower) ||
+      (subjLower.startsWith('phy') || subjLower.includes('भौतिक') ? 'Physics' : undefined) ||
+      (subjLower.startsWith('chem') || subjLower.includes('रसायन') ? 'Chemistry' : undefined) ||
+      (subjLower.startsWith('bio') || subjLower.startsWith('bot') || subjLower.startsWith('zoo') || subjLower.includes('जीव')
+        ? 'Biology'
+        : undefined);
     if (!subject) errors.push('Subject must be Physics, Chemistry, or Biology');
 
-    const classStr = raw.Class.replace(/class/i, '').trim();
+    const classStr = raw.Class.replace(/class|std|th/gi, '').trim();
     const classLevel: '11' | '12' | null = classStr === '11' || classStr === '12' ? classStr : null;
     if (!classLevel) errors.push('Class must be 11 or 12');
 
     if (!raw.Chapter) errors.push('Chapter is required');
-    if (!raw.Topic) errors.push('Topic is required');
-    if (raw.Question_English.length < 3) errors.push('Question_English is required (min 3 chars)');
-    if (!raw.Option_A_English) errors.push('Option_A_English is required');
-    if (!raw.Option_B_English) errors.push('Option_B_English is required');
-    if (!raw.Option_C_English) errors.push('Option_C_English is required');
-    if (!raw.Option_D_English) errors.push('Option_D_English is required');
+    if (raw.Question_English.length < 3) errors.push('Question text is required (min 3 chars)');
+    if (!raw.Option_A_English) errors.push('Option A is required');
+    if (!raw.Option_B_English) errors.push('Option B is required');
+    if (!raw.Option_C_English) errors.push('Option C is required');
+    if (!raw.Option_D_English) errors.push('Option D is required');
 
-    const ans = raw.Correct_Answer.toUpperCase() as CorrectOption;
+    const cleanedAns = raw.Correct_Answer.replace(/option/i, '').trim().toUpperCase().slice(0, 1);
+    const ansMap: Record<string, CorrectOption> = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', A: 'A', B: 'B', C: 'C', D: 'D' };
+    const ans = ansMap[cleanedAns] as CorrectOption;
     if (!VALID_ANSWERS.includes(ans)) errors.push('Correct_Answer must be A, B, C, or D');
 
     const diff = VALID_DIFF.find((d) => d.toLowerCase() === (raw.Difficulty || 'Medium').toLowerCase());
@@ -321,7 +442,7 @@ export async function parseAndValidateExcelFile(
             subject,
             classLevel,
             chapter: raw.Chapter.slice(0, 140),
-            topic: raw.Topic.slice(0, 140),
+            topic: (raw.Topic || raw.Chapter).slice(0, 140),
             questionEn: raw.Question_English.slice(0, 2000),
             questionMr: raw.Question_Marathi.slice(0, 2000),
             questionHi: raw.Question_Hindi.slice(0, 2000),
@@ -360,6 +481,202 @@ export async function parseAndValidateExcelFile(
       existingDocId,
       skip: errors.length > 0,
       normalized,
+    };
+  });
+}
+
+// ==========================================
+// Test Template Bulk Excel Upload Utilities
+// ==========================================
+export interface ParsedTestExcelRow {
+  rowNumber: number;
+  titleEn: string;
+  errors: string[];
+  normalized?: {
+    titleEn: string;
+    titleMr: string;
+    titleHi: string;
+    testType:
+      | 'Chapter Test'
+      | 'Topic Test'
+      | 'Subject Test'
+      | 'Full-Length Mock Test'
+      | 'Important Questions Test'
+      | 'Revision Test'
+      | 'Custom Test';
+    subject: 'All' | SubjectName;
+    classLevel: 'All' | '11' | '12';
+    chapter: string;
+    durationMins: number;
+    marksCorrect: number;
+    marksWrong: number;
+    questionCount: number;
+    shuffleQuestions: boolean;
+    shuffleOptions: boolean;
+    isPremium: boolean;
+    isActive: boolean;
+  };
+}
+
+export function downloadTestExcelTemplate(): void {
+  const cols = [
+    'Test_Title_English',
+    'Test_Title_Marathi',
+    'Test_Title_Hindi',
+    'Test_Type',
+    'Subject',
+    'Class',
+    'Chapter',
+    'Question_Count',
+    'Duration_Mins',
+    'Marks_Correct',
+    'Marks_Wrong',
+    'Is_Premium',
+    'Shuffle_Questions',
+    'Shuffle_Options',
+  ];
+  const sampleRows = [
+    {
+      Test_Title_English: 'Physics Weekly Test — Current Electricity',
+      Test_Title_Marathi: 'भौतिकशास्त्र साप्ताहिक चाचणी — विद्युत धारा',
+      Test_Title_Hindi: 'भौतिकी साप्ताहिक टेस्ट — विद्युत धारा',
+      Test_Type: 'Chapter Test',
+      Subject: 'Physics',
+      Class: '12',
+      Chapter: 'Current Electricity',
+      Question_Count: 20,
+      Duration_Mins: 30,
+      Marks_Correct: 4,
+      Marks_Wrong: 1,
+      Is_Premium: 'FALSE',
+      Shuffle_Questions: 'TRUE',
+      Shuffle_Options: 'TRUE',
+    },
+    {
+      Test_Title_English: 'Full Syllabus Random Mock — Series 01',
+      Test_Title_Marathi: 'संपूर्ण अभ्यासक्रम मॉक चाचणी — मालिका 01',
+      Test_Title_Hindi: 'पूर्ण पाठ्यक्रम मॉक टेस्ट — श्रृंखला 01',
+      Test_Type: 'Full-Length Mock Test',
+      Subject: 'All',
+      Class: 'All',
+      Chapter: '',
+      Question_Count: 60,
+      Duration_Mins: 90,
+      Marks_Correct: 4,
+      Marks_Wrong: 1,
+      Is_Premium: 'TRUE',
+      Shuffle_Questions: 'TRUE',
+      Shuffle_Options: 'TRUE',
+    },
+  ];
+  const ws = XLSX.utils.json_to_sheet(sampleRows, { header: cols });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Tests');
+  XLSX.writeFile(wb, 'NEET_Test_Upload_Template.xlsx');
+}
+
+export async function parseAndValidateTestExcelFile(
+  file: File,
+  defaults: { marksCorrect: number; marksWrong: number }
+): Promise<ParsedTestExcelRow[]> {
+  const validExt = /\.(xlsx|xls|csv)$/i.test(file.name);
+  if (!validExt) {
+    throw new Error('Invalid file format. Please upload an .xlsx, .xls, or .csv file.');
+  }
+  const buffer = await file.arrayBuffer();
+  const workbook = XLSX.read(buffer, { type: 'array' });
+  const sheetName = workbook.SheetNames[0];
+  if (!sheetName) throw new Error('The uploaded workbook contains no sheets.');
+  const jsonRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[sheetName], {
+    defval: '',
+  });
+  if (jsonRows.length === 0) throw new Error('The test sheet is empty.');
+  if (jsonRows.length > 200) throw new Error('Maximum 200 tests per Excel batch.');
+
+  const VALID_TEST_TYPES = [
+    'Chapter Test',
+    'Topic Test',
+    'Subject Test',
+    'Full-Length Mock Test',
+    'Important Questions Test',
+    'Revision Test',
+    'Custom Test',
+  ] as const;
+
+  return jsonRows.map((rowObj, idx) => {
+    const rowNumber = idx + 2;
+    const errors: string[] = [];
+
+    const titleEn = getFlexibleCell(rowObj, ['Test_Title_English', 'Test_Title', 'Title', 'Name'], 160);
+    const titleMr = getFlexibleCell(rowObj, ['Test_Title_Marathi', 'Title_MR'], 160);
+    const titleHi = getFlexibleCell(rowObj, ['Test_Title_Hindi', 'Title_HI'], 160);
+    const finalTitleEn = titleEn || titleMr || titleHi;
+    if (finalTitleEn.length < 2) errors.push('Test title is required (min 2 chars)');
+
+    const rawType = getFlexibleCell(rowObj, ['Test_Type', 'Type'], 60) || 'Chapter Test';
+    const testType =
+      VALID_TEST_TYPES.find((t) => t.toLowerCase() === rawType.toLowerCase()) || 'Custom Test';
+
+    const rawSubj = (getFlexibleCell(rowObj, ['Subject', 'Sub'], 40) || 'All').toLowerCase();
+    const subject: 'All' | SubjectName =
+      rawSubj === 'all' || rawSubj === ''
+        ? 'All'
+        : rawSubj.startsWith('phy')
+        ? 'Physics'
+        : rawSubj.startsWith('chem')
+        ? 'Chemistry'
+        : rawSubj.startsWith('bio')
+        ? 'Biology'
+        : 'All';
+
+    const rawClass = getFlexibleCell(rowObj, ['Class', 'Class_Level'], 20).replace(/class/i, '').trim();
+    const classLevel: 'All' | '11' | '12' =
+      rawClass === '11' ? '11' : rawClass === '12' ? '12' : 'All';
+
+    const chapter = getFlexibleCell(rowObj, ['Chapter', 'Chapter_Name'], 140);
+
+    const qCountNum = Number(getFlexibleCell(rowObj, ['Question_Count', 'Questions', 'Total_Questions'], 10)) || 20;
+    const questionCount = Math.max(1, Math.min(200, Math.round(qCountNum)));
+
+    const durNum = Number(getFlexibleCell(rowObj, ['Duration_Mins', 'Duration', 'Minutes', 'Time'], 10)) || 30;
+    const durationMins = Math.max(5, Math.min(300, Math.round(durNum)));
+
+    const mcRaw = getFlexibleCell(rowObj, ['Marks_Correct', 'Positive_Marks'], 10);
+    const marksCorrect = Math.max(1, Math.min(10, mcRaw ? Number(mcRaw) : defaults.marksCorrect));
+
+    const mwRaw = getFlexibleCell(rowObj, ['Marks_Wrong', 'Negative_Marks'], 10);
+    const marksWrong = Math.max(0, Math.min(5, mwRaw !== '' ? Number(mwRaw) : defaults.marksWrong));
+
+    const isPremium = parseBool(getFlexibleCell(rowObj, ['Is_Premium', 'Premium'], 10), false) ?? false;
+    const shuffleQuestions =
+      parseBool(getFlexibleCell(rowObj, ['Shuffle_Questions', 'Shuffle', 'Random_Questions'], 10), true) ?? true;
+    const shuffleOptions =
+      parseBool(getFlexibleCell(rowObj, ['Shuffle_Options', 'Random_Options'], 10), true) ?? true;
+
+    return {
+      rowNumber,
+      titleEn: finalTitleEn,
+      errors,
+      normalized:
+        errors.length === 0
+          ? {
+              titleEn: finalTitleEn,
+              titleMr,
+              titleHi,
+              testType,
+              subject,
+              classLevel,
+              chapter,
+              durationMins,
+              marksCorrect,
+              marksWrong,
+              questionCount,
+              shuffleQuestions,
+              shuffleOptions,
+              isPremium,
+              isActive: true,
+            }
+          : undefined,
     };
   });
 }

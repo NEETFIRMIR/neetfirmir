@@ -189,6 +189,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'titleEn', 'titleMr', 'titleHi', 'testType', 'subject', 'classLevel',
           'chapter', 'durationMins', 'marksCorrect', 'marksWrong', 'questionCount',
+          'shuffleQuestions', 'shuffleOptions',
           'isPremium', 'isActive', 'createdBy', 'createdAt', 'updatedAt'
         ]) &&
         data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 160 &&
@@ -202,6 +203,8 @@ service cloud.firestore {
         data.marksCorrect is number && data.marksCorrect >= 1 && data.marksCorrect <= 10 &&
         data.marksWrong is number && data.marksWrong >= 0 && data.marksWrong <= 5 &&
         data.questionCount is number && data.questionCount >= 1 && data.questionCount <= 200 &&
+        (!('shuffleQuestions' in data) || data.shuffleQuestions is bool) &&
+        (!('shuffleOptions' in data) || data.shuffleOptions is bool) &&
         data.isPremium is bool &&
         data.isActive is bool &&
         data.createdBy is string && data.createdBy.size() <= 128 &&
@@ -336,6 +339,7 @@ service cloud.firestore {
           'examYear', 'defaultMarksCorrect', 'defaultMarksWrong',
           'fullMockDurationMins', 'fullMockQuestions', 'freeDailyMcqLimit',
           'monthlyPriceInr', 'quarterlyPriceInr', 'yearlyPriceInr',
+          'upiId', 'upiPayeeName', 'upiQrImageDataUrl', 'upiPaymentInstructions', 'upiSupportPhone',
           'updatedBy', 'updatedAt'
         ]) &&
         data.examYear is number && data.examYear >= 2025 && data.examYear <= 2035 &&
@@ -347,6 +351,11 @@ service cloud.firestore {
         data.monthlyPriceInr is number && data.monthlyPriceInr >= 0 && data.monthlyPriceInr <= 100000 &&
         data.quarterlyPriceInr is number && data.quarterlyPriceInr >= 0 && data.quarterlyPriceInr <= 200000 &&
         data.yearlyPriceInr is number && data.yearlyPriceInr >= 0 && data.yearlyPriceInr <= 500000 &&
+        optStr(data, 'upiId', 120) &&
+        optStr(data, 'upiPayeeName', 120) &&
+        optStr(data, 'upiQrImageDataUrl', 350000) &&
+        optStr(data, 'upiPaymentInstructions', 600) &&
+        optStr(data, 'upiSupportPhone', 32) &&
         data.updatedBy is string && data.updatedBy.size() <= 160 &&
         data.updatedAt is timestamp;
     }

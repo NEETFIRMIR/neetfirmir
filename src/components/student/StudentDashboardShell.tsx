@@ -56,6 +56,7 @@ import {
   type UserProfile,
 } from '../../types';
 import { PWAInstallButton } from '../PWAComponents';
+import { UpiPaymentCard } from '../UpiPaymentCard';
 import { CBTExamEngine, type ActiveExam } from './CBTExamEngine';
 import { PracticeEngineView, type PracticeMode } from './PracticeEngineView';
 import { StudyMaterialView } from './StudyMaterialView';
@@ -449,8 +450,12 @@ export const StudentDashboardShell: React.FC<Props> = ({
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-[#0F172A] text-slate-200 shrink-0 sticky top-0 h-screen">
-        <div className="px-6 h-16 flex items-center border-b border-slate-800">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-[#091220] text-slate-200 shrink-0 sticky top-0 h-screen border-r border-white/10">
+        <div className="px-5 h-16 flex items-center gap-2.5 border-b border-white/10">
+          <svg viewBox="0 0 28 28" className="w-7 h-7 shrink-0" fill="none" aria-hidden="true">
+            <rect width="28" height="28" rx="7" fill="#059669" />
+            <path d="M9 19V9l10 10V9" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
           <span className="text-base font-bold tracking-tight text-white whitespace-nowrap truncate">
             {t.brandShort}
           </span>
@@ -534,7 +539,7 @@ export const StudentDashboardShell: React.FC<Props> = ({
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Clean Single-Row Workspace Header */}
-        <header className="sticky top-0 z-20 bg-white border-b border-slate-200 h-14 px-4 lg:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 bg-white/92 backdrop-blur-md border-b border-slate-200 h-14 px-4 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <span className="lg:hidden text-sm font-bold text-[#0F172A] whitespace-nowrap">
               {t.brandShort}
@@ -614,7 +619,7 @@ export const StudentDashboardShell: React.FC<Props> = ({
           {activeTab === 'overview' && (
             <div className="space-y-8">
               {/* Welcome Header Card */}
-              <section className="bg-[#0F172A] text-white rounded-xl p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <section className="banner-navy-surface text-white rounded-2xl p-6 lg:p-8 border border-[#1E3A5F] shadow-lg shadow-slate-900/10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                 <div className="space-y-2">
                   <p className="text-xs text-slate-300 font-medium">
                     {t.studentId}: <span className="font-mono tabular-nums text-white">{profile.studentId}</span>
@@ -904,6 +909,18 @@ export const StudentDashboardShell: React.FC<Props> = ({
                   </div>
                 )}
               </section>
+
+              {/* UPI & QR Code Payment Card visible right on dashboard for Free students */}
+              {!isPremium && (settings.upiId || settings.upiQrImageDataUrl) && (
+                <section>
+                  <UpiPaymentCard
+                    lang={lang}
+                    settings={settings}
+                    studentId={profile.studentId}
+                    compact
+                  />
+                </section>
+              )}
             </div>
           )}
 
@@ -1275,6 +1292,12 @@ export const StudentDashboardShell: React.FC<Props> = ({
                   Premium memberships are verified and activated server-side by the Super Admin after payment confirmation. Instant client-side upgrades are disabled for security.
                 </p>
               </div>
+
+              <UpiPaymentCard
+                lang={lang}
+                settings={settings}
+                studentId={profile.studentId}
+              />
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                 {[

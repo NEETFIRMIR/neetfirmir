@@ -455,5 +455,10 @@ export const DEFAULT_PLATFORM_SETTINGS = {
   monthlyPriceInr: 299,
   quarterlyPriceInr: 799,
   yearlyPriceInr: 2499,
+  upiId: '',
+  upiPayeeName: 'NEET Smart Academy',
+  upiQrImageDataUrl: '',
+  upiPaymentInstructions: '',
+  upiSupportPhone: '',
   updatedBy: 'system',
 };

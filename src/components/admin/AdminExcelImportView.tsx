@@ -23,6 +23,7 @@ import {
 import {
   downloadErrorReport,
   downloadExcelTemplate,
+  downloadSimpleExcelTemplate,
   parseAndValidateExcelFile,
   type ParsedExcelRow,
 } from '../../utils/excelImport';
@@ -60,6 +61,10 @@ export const AdminExcelImportView: React.FC<Props> = ({
   const [importing, setImporting] = useState(false);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [showOnlyIssues, setShowOnlyIssues] = useState(false);
+  const [autoCreateTest, setAutoCreateTest] = useState(false);
+  const [autoTestTitle, setAutoTestTitle] = useState('');
+  const [autoTestDuration, setAutoTestDuration] = useState(30);
+  const [createdTestNotice, setCreatedTestNotice] = useState<string | null>(null);
 
   const summary = useMemo(() => {
     const total = rows.length;
@@ -208,6 +213,57 @@ export const AdminExcelImportView: React.FC<Props> = ({
         createdAt: serverTimestamp(),
       });
 
+      let createdName: string | null = null;
+      if (autoCreateTest && importedCount > 0) {
+        const firstValid = rows.find((r) => !r.skip && r.errors.length === 0 && r.normalized)?.normalized;
+        const distinctSubjects = new Set(
+          rows
+            .filter((r) => !r.skip && r.errors.length === 0 && r.normalized)
+            .map((r) => r.normalized!.subject)
+        );
+        const distinctClasses = new Set(
+          rows
+            .filter((r) => !r.skip && r.errors.length === 0 && r.normalized)
+            .map((r) => r.normalized!.classLevel)
+        );
+        const distinctChapters = new Set(
+          rows
+            .filter((r) => !r.skip && r.errors.length === 0 && r.normalized)
+            .map((r) => r.normalized!.chapter)
+        );
+
+        const derivedSubject = distinctSubjects.size === 1 && firstValid ? firstValid.subject : 'All';
+        const derivedClass = distinctClasses.size === 1 && firstValid ? firstValid.classLevel : 'All';
+        const derivedChapter = distinctChapters.size === 1 && firstValid ? firstValid.chapter : '';
+        const finalTitle = (
+          autoTestTitle.trim() ||
+          `${derivedSubject === 'All' ? 'Mixed NEET' : derivedSubject} Test — ${safeFileName.replace(/\.(xlsx|xls|csv)$/i, '')}`
+        ).slice(0, 160);
+
+        await addDoc(collection(db, 'test_templates'), {
+          titleEn: finalTitle,
+          titleMr: '',
+          titleHi: '',
+          testType: derivedChapter ? 'Chapter Test' : derivedSubject === 'All' ? 'Custom Test' : 'Subject Test',
+          subject: derivedSubject,
+          classLevel: derivedClass,
+          chapter: derivedChapter,
+          durationMins: Math.max(5, Math.min(300, Number(autoTestDuration) || 30)),
+          marksCorrect: 4,
+          marksWrong: 1,
+          questionCount: Math.max(1, Math.min(200, importedCount)),
+          shuffleQuestions: true,
+          shuffleOptions: true,
+          isPremium: false,
+          isActive: true,
+          createdBy: profile.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        createdName = finalTitle;
+      }
+      setCreatedTestNotice(createdName);
+
       setReport({
         fileName: safeFileName,
         totalRows: rows.length,
@@ -236,14 +292,24 @@ export const AdminExcelImportView: React.FC<Props> = ({
             Bulk-import multilingual NEET-UG questions (English, मराठी, हिन्दी) via .xlsx, .xls, or .csv with row validation, duplicate detection, and explicit update control.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={downloadExcelTemplate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-medium hover:bg-[#16243B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Download className="w-4 h-4" />
-          <span>Download Excel Template</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={downloadSimpleExcelTemplate}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#059669] text-white text-sm font-semibold hover:bg-[#047857] transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            <span>Easy Template (12 Cols)</span>
+          </button>
+          <button
+            type="button"
+            onClick={downloadExcelTemplate}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-medium hover:bg-[#16243B] transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            <span>Full Trilingual Template</span>
+          </button>
+        </div>
       </div>
 
       {/* Upload & Import Mode */}
@@ -332,8 +398,55 @@ export const AdminExcelImportView: React.FC<Props> = ({
               </label>
             ))}
           </div>
+          <div className="pt-4 border-t border-slate-200 space-y-2.5">
+            <label className="flex items-start gap-2.5 text-xs text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoCreateTest}
+                onChange={(e) => setAutoCreateTest(e.target.checked)}
+                className="mt-0.5 accent-emerald-600"
+              />
+              <span>
+                <strong className="font-semibold block">Auto-Create Unique Student Test</strong>
+                <span className="text-slate-500">
+                  Publish a randomized CBT test (shuffled questions &amp; A/B/C/D options per student) from this upload.
+                </span>
+              </span>
+            </label>
+            {autoCreateTest && (
+              <div className="space-y-2 pl-5">
+                <input
+                  type="text"
+                  maxLength={160}
+                  value={autoTestTitle}
+                  onChange={(e) => setAutoTestTitle(e.target.value)}
+                  placeholder="Optional test title (auto-named if blank)"
+                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                />
+                <label className="flex items-center justify-between text-xs text-slate-600">
+                  <span>Duration (mins)</span>
+                  <input
+                    type="number"
+                    min={5}
+                    max={300}
+                    value={autoTestDuration}
+                    onChange={(e) => setAutoTestDuration(Number(e.target.value) || 30)}
+                    className="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono tabular-nums"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      {createdTestNotice && (
+        <div className="bg-slate-900 text-white rounded-xl px-5 py-3 text-xs flex items-center justify-between gap-3">
+          <span>
+            Auto-created randomized CBT test: <strong className="text-emerald-300">{createdTestNotice}</strong>
+          </span>
+        </div>
+      )}
 
       {/* Post-Import Report */}
       {report && (

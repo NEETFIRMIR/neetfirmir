@@ -32,11 +32,14 @@ import {
   LogOut,
   Megaphone,
   Plus,
+  QrCode,
   Settings,
   ShieldCheck,
+  Shuffle,
   Star,
   Timer,
   Trash2,
+  Upload,
   UserCheck,
   Users,
   X,
@@ -60,6 +63,11 @@ import {
   type UserProfile,
   type UserRole,
 } from '../../types';
+import {
+  downloadTestExcelTemplate,
+  parseAndValidateTestExcelFile,
+} from '../../utils/excelImport';
+import { UpiPaymentCard } from '../UpiPaymentCard';
 import { AdminExcelImportView } from './AdminExcelImportView';
 import { AdminQuestionBankView } from './AdminQuestionBankView';
 
@@ -147,6 +155,11 @@ export const AdminDashboardShell: React.FC<Props> = ({
   const [testMarksCorrect, setTestMarksCorrect] = useState(settings.defaultMarksCorrect);
   const [testMarksWrong, setTestMarksWrong] = useState(settings.defaultMarksWrong);
   const [testIsPremium, setTestIsPremium] = useState(false);
+  const [testShuffleQuestions, setTestShuffleQuestions] = useState(true);
+  const [testShuffleOptions, setTestShuffleOptions] = useState(true);
+  const [testExcelBusy, setTestExcelBusy] = useState(false);
+  const [testExcelError, setTestExcelError] = useState<string | null>(null);
+  const [qrUploadError, setQrUploadError] = useState<string | null>(null);
 
   const [annTitleEn, setAnnTitleEn] = useState('');
   const [annTitleMr, setAnnTitleMr] = useState('');
@@ -284,6 +297,8 @@ export const AdminDashboardShell: React.FC<Props> = ({
         marksCorrect: Math.min(10, Math.max(1, Number(testMarksCorrect) || 4)),
         marksWrong: Math.min(5, Math.max(0, Number(testMarksWrong) || 0)),
         questionCount: Math.min(200, Math.max(1, Number(testQCount) || 15)),
+        shuffleQuestions: testShuffleQuestions,
+        shuffleOptions: testShuffleOptions,
         isPremium: testIsPremium,
         isActive: true,
         createdBy: profile.uid,
@@ -302,6 +317,103 @@ export const AdminDashboardShell: React.FC<Props> = ({
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleUploadTestsExcel = async (file: File | undefined) => {
+    if (!file || testExcelBusy) return;
+    setTestExcelError(null);
+    setTestExcelBusy(true);
+    try {
+      const parsed = await parseAndValidateTestExcelFile(file, {
+        marksCorrect: settings.defaultMarksCorrect,
+        marksWrong: settings.defaultMarksWrong,
+      });
+      const validRows = parsed.filter((r) => r.errors.length === 0 && r.normalized);
+      if (validRows.length === 0) {
+        setTestExcelError('No valid test rows found in the uploaded file.');
+        return;
+      }
+      for (const row of validRows) {
+        const norm = row.normalized!;
+        const payload: Record<string, unknown> = {
+          titleEn: norm.titleEn,
+          titleMr: norm.titleMr,
+          titleHi: norm.titleHi,
+          testType: norm.testType,
+          subject: norm.subject,
+          classLevel: norm.classLevel,
+          durationMins: norm.durationMins,
+          marksCorrect: norm.marksCorrect,
+          marksWrong: norm.marksWrong,
+          questionCount: norm.questionCount,
+          shuffleQuestions: norm.shuffleQuestions,
+          shuffleOptions: norm.shuffleOptions,
+          isPremium: norm.isPremium,
+          isActive: true,
+          createdBy: profile.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        if (norm.chapter) payload.chapter = norm.chapter;
+        await addDoc(collection(db, 'test_templates'), payload);
+      }
+      await writeAudit(
+        'EXCEL_TEST_IMPORT',
+        'test_templates',
+        file.name.slice(0, 128),
+        `Imported ${validRows.length} tests from ${file.name}`
+      );
+      setBanner(`Uploaded ${validRows.length} test(s) from "${file.name}". Questions & options auto-load and shuffle uniquely per student.`);
+      await onRefreshAdminData();
+    } catch (err) {
+      setTestExcelError(err instanceof Error ? err.message : 'Unable to import tests Excel.');
+    } finally {
+      setTestExcelBusy(false);
+    }
+  };
+
+  const handleQrImageUpload = (file: File | undefined) => {
+    if (!file) return;
+    setQrUploadError(null);
+    if (!file.type.startsWith('image/')) {
+      setQrUploadError('Please select a PNG, JPG, or WEBP QR code image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setQrUploadError('Image is too large (max 5 MB).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 420;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setQrUploadError('Could not process image.');
+          return;
+        }
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/webp', 0.86);
+        if (compressed.length > 340000) {
+          const fallback = canvas.toDataURL('image/jpeg', 0.78);
+          setCfg((prev) => ({ ...prev, upiQrImageDataUrl: fallback }));
+        } else {
+          setCfg((prev) => ({ ...prev, upiQrImageDataUrl: compressed }));
+        }
+      };
+      img.onerror = () => setQrUploadError('Invalid image file.');
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSeedDefaultTests = async () => {
@@ -411,6 +523,11 @@ export const AdminDashboardShell: React.FC<Props> = ({
         monthlyPriceInr: Math.min(100000, Math.max(0, Number(cfg.monthlyPriceInr) || 0)),
         quarterlyPriceInr: Math.min(200000, Math.max(0, Number(cfg.quarterlyPriceInr) || 0)),
         yearlyPriceInr: Math.min(500000, Math.max(0, Number(cfg.yearlyPriceInr) || 0)),
+        upiId: (cfg.upiId || '').trim().slice(0, 120),
+        upiPayeeName: (cfg.upiPayeeName || '').trim().slice(0, 120),
+        upiQrImageDataUrl: (cfg.upiQrImageDataUrl || '').slice(0, 350000),
+        upiPaymentInstructions: (cfg.upiPaymentInstructions || '').trim().slice(0, 600),
+        upiSupportPhone: (cfg.upiSupportPhone || '').trim().slice(0, 32),
         updatedBy: profile.email.slice(0, 160),
         updatedAt: serverTimestamp(),
       });
@@ -418,9 +535,9 @@ export const AdminDashboardShell: React.FC<Props> = ({
         'UPDATE_SETTINGS',
         'platform_settings',
         'global',
-        `Year ${cfg.examYear}, +${cfg.defaultMarksCorrect}/-${cfg.defaultMarksWrong}, Mock ${cfg.fullMockQuestions}Q/${cfg.fullMockDurationMins}m`
+        `Year ${cfg.examYear}, +${cfg.defaultMarksCorrect}/-${cfg.defaultMarksWrong}, UPI: ${(cfg.upiId || 'none').slice(0, 40)}`
       );
-      setBanner('Platform examination pattern and plan prices updated.');
+      setBanner('Platform settings, plan prices, and UPI/QR payment details updated.');
       await onRefreshAdminData();
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'platform_settings/global');
@@ -491,8 +608,12 @@ export const AdminDashboardShell: React.FC<Props> = ({
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-[#0F172A] text-slate-200 shrink-0 sticky top-0 h-screen">
-        <div className="px-6 h-16 flex items-center border-b border-slate-800">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-[#091220] text-slate-200 shrink-0 sticky top-0 h-screen border-r border-white/10">
+        <div className="px-5 h-16 flex items-center gap-2.5 border-b border-white/10">
+          <svg viewBox="0 0 28 28" className="w-7 h-7 shrink-0" fill="none" aria-hidden="true">
+            <rect width="28" height="28" rx="7" fill="#059669" />
+            <path d="M9 19V9l10 10V9" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
           <span className="text-base font-bold tracking-tight text-white whitespace-nowrap truncate">
             {t.brandShort}
           </span>
@@ -555,7 +676,7 @@ export const AdminDashboardShell: React.FC<Props> = ({
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 bg-white border-b border-slate-200 h-14 px-4 lg:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 bg-white/92 backdrop-blur-md border-b border-slate-200 h-14 px-4 lg:px-8 flex items-center justify-between gap-4">
           <h1 className="text-sm font-semibold text-slate-900 truncate">
             {visibleNav.find((n) => n.id === activeTab)?.label || t.adminConsole}
           </h1>
@@ -1067,14 +1188,41 @@ export const AdminDashboardShell: React.FC<Props> = ({
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg"
                   />
                 </div>
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={testIsPremium}
-                    onChange={(e) => setTestIsPremium(e.target.checked)}
-                  />
-                  <span className="font-medium text-slate-800">Premium Membership Required</span>
-                </label>
+                <div className="space-y-2 pt-1">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={testShuffleQuestions}
+                      onChange={(e) => setTestShuffleQuestions(e.target.checked)}
+                      className="accent-emerald-600"
+                    />
+                    <span className="font-medium text-slate-800 inline-flex items-center gap-1">
+                      <Shuffle className="w-3.5 h-3.5 text-emerald-600" />
+                      Unique Question Order per Student
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={testShuffleOptions}
+                      onChange={(e) => setTestShuffleOptions(e.target.checked)}
+                      className="accent-emerald-600"
+                    />
+                    <span className="font-medium text-slate-800 inline-flex items-center gap-1">
+                      <Shuffle className="w-3.5 h-3.5 text-emerald-600" />
+                      Shuffle A/B/C/D Options per Student
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={testIsPremium}
+                      onChange={(e) => setTestIsPremium(e.target.checked)}
+                      className="accent-emerald-600"
+                    />
+                    <span className="font-medium text-slate-800">Premium Membership Required</span>
+                  </label>
+                </div>
                 <button
                   type="submit"
                   disabled={busy}
@@ -1084,13 +1232,55 @@ export const AdminDashboardShell: React.FC<Props> = ({
                     <Plus className="w-4 h-4" /> Create Test Template
                   </span>
                 </button>
+
+                {/* Bulk Upload Tests via Excel */}
+                <div className="pt-4 mt-2 border-t border-slate-200 space-y-2.5">
+                  <p className="font-semibold text-slate-900">Upload Tests via Excel</p>
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Upload multiple tests at once (.xlsx/.csv). Questions &amp; options auto-load from your uploaded Question Bank and shuffle uniquely for every student.
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={downloadTestExcelTemplate}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 text-slate-800 font-medium hover:bg-slate-50 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download Test Excel Template</span>
+                    </button>
+                    <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#059669] text-white font-semibold hover:bg-[#047857] cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{testExcelBusy ? 'Uploading...' : 'Upload Tests Excel'}</span>
+                      <input
+                        type="file"
+                        accept=".xlsx,.xls,.csv"
+                        className="hidden"
+                        disabled={testExcelBusy}
+                        onChange={(e) => {
+                          handleUploadTestsExcel(e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {testExcelError && (
+                    <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2">
+                      {testExcelError}
+                    </p>
+                  )}
+                </div>
               </form>
 
               <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-                <div className="flex items-center justify-between gap-4">
-                  <h3 className="text-base font-semibold text-slate-900">
-                    Configured Tests & Mock Exams ({templates.length})
-                  </h3>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-900">
+                      Configured Tests &amp; Mock Exams ({templates.length})
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Each student automatically receives a randomized set of questions &amp; shuffled options from the question bank.
+                    </p>
+                  </div>
                   <button
                     type="button"
                     disabled={busy}
@@ -1329,7 +1519,107 @@ export const AdminDashboardShell: React.FC<Props> = ({
                   />
                 </div>
               </div>
-              <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+
+              {/* UPI ID & QR Code Payment Management */}
+              <div className="pt-6 border-t border-slate-200 space-y-4">
+                <div className="flex items-center gap-2">
+                  <QrCode className="w-5 h-5 text-[#059669]" />
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">
+                      UPI ID &amp; QR Code Payment Management
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Displayed inside the Student Dashboard after login for membership fee payments. Leave QR image blank to auto-generate a scannable QR code from your UPI ID.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">Institute UPI ID</label>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={cfg.upiId || ''}
+                      onChange={(e) => setCfg({ ...cfg, upiId: e.target.value })}
+                      placeholder="e.g., neetfirmir@okaxis or 9876543210@ybl"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">Payee / Academy Name</label>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={cfg.upiPayeeName || ''}
+                      onChange={(e) => setCfg({ ...cfg, upiPayeeName: e.target.value })}
+                      placeholder="e.g., NEET Smart Academy"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">
+                      WhatsApp / Verification Contact (optional)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={32}
+                      value={cfg.upiSupportPhone || ''}
+                      onChange={(e) => setCfg({ ...cfg, upiSupportPhone: e.target.value })}
+                      placeholder="e.g., +91 98765 43210"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-slate-700 mb-1">
+                      Custom QR Code Image (PNG/JPG, optional)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 font-medium cursor-pointer">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{cfg.upiQrImageDataUrl ? 'Replace QR Image' : 'Upload QR Image'}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            handleQrImageUpload(e.target.files?.[0]);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      {cfg.upiQrImageDataUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setCfg({ ...cfg, upiQrImageDataUrl: '' })}
+                          className="px-2.5 py-2 rounded-lg text-rose-700 hover:bg-rose-50 font-medium cursor-pointer"
+                        >
+                          Remove (Use Auto QR)
+                        </button>
+                      )}
+                    </div>
+                    {qrUploadError && (
+                      <p className="mt-1 text-[11px] text-rose-600">{qrUploadError}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="text-xs">
+                  <label className="block font-medium text-slate-700 mb-1">
+                    Payment Instructions for Students (Marathi / Hindi / English)
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={600}
+                    value={cfg.upiPaymentInstructions || ''}
+                    onChange={(e) => setCfg({ ...cfg, upiPaymentInstructions: e.target.value })}
+                    placeholder="e.g., पेमेंट झाल्यावर स्क्रीनशॉट आणि तुमचा Student ID WhatsApp वर पाठवा. अ‍ॅडमिन पडताळणीनंतर प्लॅन सुरू होईल."
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
                 <p className="text-xs text-slate-500 flex items-center gap-1.5">
                   <CreditCard className="w-3.5 h-3.5" />
                   <span>Assign verified Premium plans in All Students or Admission Approval.</span>
@@ -1337,11 +1627,21 @@ export const AdminDashboardShell: React.FC<Props> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-5 py-2.5 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#16243B] cursor-pointer"
+                  className="px-5 py-2.5 bg-[#059669] text-white text-xs font-semibold rounded-lg hover:bg-[#047857] cursor-pointer"
                 >
-                  {busy ? 'Saving...' : 'Save Settings'}
+                  {busy ? 'Saving...' : 'Save Settings & UPI/QR'}
                 </button>
               </div>
+
+              {/* Live Student Preview */}
+              {(cfg.upiId || cfg.upiQrImageDataUrl) && (
+                <div className="pt-4 border-t border-slate-200 space-y-2">
+                  <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+                    Live Student Payment Preview
+                  </p>
+                  <UpiPaymentCard lang={lang} settings={cfg} studentId="STU000001" compact />
+                </div>
+              )}
             </form>
           )}
 

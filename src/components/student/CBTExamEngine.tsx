@@ -24,7 +24,88 @@ export interface ActiveExam {
   durationMins: number;
   marksCorrect: number;
   marksWrong: number;
+  paperSetCode?: string;
   questions: Question[];
+}
+
+function hashSeed(input: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function createRng(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleWithRng<T>(items: T[], rng: () => number): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function shuffleQuestionOptions(q: Question, rng: () => number): Question {
+  const slots: Array<{
+    origKey: CorrectOption;
+    en: string;
+    mr?: string;
+    hi?: string;
+  }> = [
+    { origKey: 'A', en: q.optionAEn, mr: q.optionAMr, hi: q.optionAHi },
+    { origKey: 'B', en: q.optionBEn, mr: q.optionBMr, hi: q.optionBHi },
+    { origKey: 'C', en: q.optionCEn, mr: q.optionCMr, hi: q.optionCHi },
+    { origKey: 'D', en: q.optionDEn, mr: q.optionDMr, hi: q.optionDHi },
+  ];
+  const mixed = shuffleWithRng(slots, rng);
+  const letters: CorrectOption[] = ['A', 'B', 'C', 'D'];
+  const newCorrectIdx = mixed.findIndex((s) => s.origKey === q.correctAnswer);
+  const newCorrect: CorrectOption = newCorrectIdx >= 0 ? letters[newCorrectIdx] : q.correctAnswer;
+  return {
+    ...q,
+    optionAEn: mixed[0].en,
+    optionAMr: mixed[0].mr,
+    optionAHi: mixed[0].hi,
+    optionBEn: mixed[1].en,
+    optionBMr: mixed[1].mr,
+    optionBHi: mixed[1].hi,
+    optionCEn: mixed[2].en,
+    optionCMr: mixed[2].mr,
+    optionCHi: mixed[2].hi,
+    optionDEn: mixed[3].en,
+    optionDMr: mixed[3].mr,
+    optionDHi: mixed[3].hi,
+    correctAnswer: newCorrect,
+  };
+}
+
+function buildUniqueStudentQuestions(
+  pool: Question[],
+  count: number,
+  seedStr: string,
+  shuffleQuestions: boolean,
+  shuffleOptions: boolean
+): { questions: Question[]; paperSetCode: string } {
+  const seed = hashSeed(seedStr);
+  const rng = createRng(seed);
+  const ordered = shuffleQuestions ? shuffleWithRng(pool, rng) : [...pool];
+  const selected = ordered.slice(0, count);
+  const finalQuestions = shuffleOptions
+    ? selected.map((q) => shuffleQuestionOptions(q, rng))
+    : selected;
+  const code = `SET-${seed.toString(16).toUpperCase().padStart(4, '0').slice(0, 4)}`;
+  return { questions: finalQuestions, paperSetCode: code };
 }
 
 interface Props {
@@ -178,26 +259,58 @@ export const CBTExamEngine: React.FC<Props> = ({
 
   useEffect(() => {
     if (pendingQuickExam && pendingQuickExam.questions.length > 0) {
-      setExam(pendingQuickExam);
+      if (pendingQuickExam.paperSetCode) {
+        setExam(pendingQuickExam);
+      } else {
+        const seedKey = `${profile.uid}::${pendingQuickExam.testId}::${attempts.length}::${Date.now()}`;
+        const built = buildUniqueStudentQuestions(
+          pendingQuickExam.questions,
+          pendingQuickExam.questions.length,
+          seedKey,
+          true,
+          true
+        );
+        setExam({ ...pendingQuickExam, questions: built.questions, paperSetCode: built.paperSetCode });
+      }
       setStage('instructions');
       onClearPendingQuickExam?.();
     }
-  }, [pendingQuickExam, onClearPendingQuickExam]);
+  }, [pendingQuickExam, onClearPendingQuickExam, profile.uid, attempts.length]);
 
   const prepareTemplate = (tpl: TestTemplate) => {
     if (tpl.isPremium && !isPremium) {
       onOpenPlans();
       return;
     }
+    const targetChapter = (tpl.chapter || '').trim().toLowerCase();
     let pool = activeQuestions.filter((q) => {
       if (tpl.subject !== 'All' && q.subject !== tpl.subject) return false;
       if (tpl.classLevel !== 'All' && q.classLevel !== tpl.classLevel) return false;
-      if (tpl.chapter && tpl.chapter !== 'All' && q.chapter !== tpl.chapter) return false;
+      if (targetChapter && targetChapter !== 'all' && q.chapter.trim().toLowerCase() !== targetChapter) return false;
       if (tpl.testType === 'Important Questions Test' && !q.isImportant) return false;
       return true;
     });
-    pool = [...pool].sort(() => Math.random() - 0.5).slice(0, tpl.questionCount);
+    // Graceful fallback: if exact chapter filter yields 0 questions, match subject + class automatically
+    if (pool.length === 0 && targetChapter && targetChapter !== 'all') {
+      pool = activeQuestions.filter((q) => {
+        if (tpl.subject !== 'All' && q.subject !== tpl.subject) return false;
+        if (tpl.classLevel !== 'All' && q.classLevel !== tpl.classLevel) return false;
+        return true;
+      });
+    }
     if (pool.length === 0) return;
+
+    const priorCount = attempts.filter((a) => a.testId === tpl.id).length;
+    const seedKey = `${profile.uid}::${profile.studentId}::${tpl.id}::attempt-${priorCount + 1}`;
+    const shouldShuffleQ = tpl.shuffleQuestions !== false;
+    const shouldShuffleOpt = tpl.shuffleOptions !== false;
+    const built = buildUniqueStudentQuestions(
+      pool,
+      tpl.questionCount,
+      seedKey,
+      shouldShuffleQ,
+      shouldShuffleOpt
+    );
 
     const title =
       lang === 'mr' && tpl.titleMr
@@ -214,7 +327,8 @@ export const CBTExamEngine: React.FC<Props> = ({
       durationMins: tpl.durationMins,
       marksCorrect: tpl.marksCorrect,
       marksWrong: tpl.marksWrong,
-      questions: pool,
+      paperSetCode: built.paperSetCode,
+      questions: built.questions,
     });
     setStage('instructions');
   };
@@ -366,6 +480,15 @@ export const CBTExamEngine: React.FC<Props> = ({
           {t.testInstructionsList.map((line, i) => (
             <li key={i}>{line}</li>
           ))}
+          {exam.paperSetCode && (
+            <li>
+              {lang === 'mr'
+                ? `तुमचा वैयक्तिक प्रश्नपत्रिका संच: ${exam.paperSetCode} (प्रत्येक विद्यार्थ्यासाठी प्रश्न व पर्यायांचा क्रम वेगळा असतो).`
+                : lang === 'hi'
+                ? `आपका व्यक्तिगत प्रश्नपत्र सेट: ${exam.paperSetCode} (प्रत्येक छात्र के लिए प्रश्न और विकल्प क्रम अलग होता है)।`
+                : `Your unique paper set code is ${exam.paperSetCode}. Questions and A/B/C/D options are uniquely shuffled for your Student ID.`}
+            </li>
+          )}
         </ul>
 
         <div className="mt-8 flex items-center justify-between gap-3">
@@ -403,7 +526,9 @@ export const CBTExamEngine: React.FC<Props> = ({
       <div className="space-y-4">
         <div className="bg-[#0F172A] text-white rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs text-slate-300 truncate">{exam.testType}</p>
+            <p className="text-xs text-slate-300 truncate font-mono">
+              {exam.testType}{exam.paperSetCode ? ` · ${exam.paperSetCode}` : ''}
+            </p>
             <h2 className="text-sm sm:text-base font-bold truncate">{exam.title}</h2>
           </div>
 

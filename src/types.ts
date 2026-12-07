@@ -126,6 +126,8 @@ export interface TestTemplate {
   marksCorrect: number;
   marksWrong: number;
   questionCount: number;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
   isPremium: boolean;
   isActive: boolean;
   createdBy: string;
@@ -245,6 +247,11 @@ export interface PlatformSettings {
   monthlyPriceInr: number;
   quarterlyPriceInr: number;
   yearlyPriceInr: number;
+  upiId?: string;
+  upiPayeeName?: string;
+  upiQrImageDataUrl?: string;
+  upiPaymentInstructions?: string;
+  upiSupportPhone?: string;
   updatedBy: string;
   updatedAt?: Timestamp | Date | null;
 }
