@@ -17,6 +17,7 @@ import {
   Search,
   Star,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { STARTER_QUESTIONS } from '../../data/starterQuestions';
@@ -25,6 +26,7 @@ import {
   OperationType,
   type CorrectOption,
   type DifficultyLevel,
+  type ImportBatch,
   type Question,
   type QuestionSource,
   type QuestionType,
@@ -32,10 +34,12 @@ import {
   type UserProfile,
 } from '../../types';
 import { exportQuestionsToExcel } from '../../utils/excelImport';
+import { AdminExcelImportView } from './AdminExcelImportView';
 
 interface Props {
   profile: UserProfile;
   questions: Question[];
+  importBatches?: ImportBatch[];
   importantOnlyMode?: boolean;
   onQuestionsChanged: () => Promise<void>;
 }
@@ -123,10 +127,12 @@ function isSafeHttpUrl(url: string): boolean {
 export const AdminQuestionBankView: React.FC<Props> = ({
   profile,
   questions,
+  importBatches = [],
   importantOnlyMode = false,
   onQuestionsChanged,
 }) => {
   const isSuperAdmin = profile.role === 'super_admin';
+  const [showImportPanel, setShowImportPanel] = useState(false);
 
   const [search, setSearch] = useState('');
   const [subjectFilter, setSubjectFilter] = useState<'All' | SubjectName>('All');
@@ -507,6 +513,18 @@ export const AdminQuestionBankView: React.FC<Props> = ({
           </button>
           <button
             type="button"
+            onClick={() => setShowImportPanel((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap transition-colors ${
+              showImportPanel
+                ? 'bg-emerald-700 text-white'
+                : 'bg-[#059669] text-white hover:bg-[#047857]'
+            }`}
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>{showImportPanel ? 'Close Excel Import' : 'Import Excel'}</span>
+          </button>
+          <button
+            type="button"
             onClick={() =>
               exportQuestionsToExcel(
                 filtered,
@@ -528,6 +546,33 @@ export const AdminQuestionBankView: React.FC<Props> = ({
           </button>
         </div>
       </div>
+
+      {showImportPanel && (
+        <div className="rounded-2xl border-2 border-emerald-600/30 bg-emerald-50/30 p-4 space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <p className="text-xs font-semibold text-emerald-900">
+              Quick Excel / CSV Question Import (Easy 12-Col or Full Trilingual Template)
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowImportPanel(false)}
+              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Hide</span>
+            </button>
+          </div>
+          <AdminExcelImportView
+            profile={profile}
+            existingQuestions={questions}
+            importBatches={importBatches}
+            onImportComplete={async () => {
+              await onQuestionsChanged();
+              setStatusMsg('Excel questions imported and question bank refreshed.');
+            }}
+          />
+        </div>
+      )}
 
       {statusMsg && (
         <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2.5 text-xs font-medium text-emerald-800 flex items-center justify-between">

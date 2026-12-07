@@ -1052,6 +1052,7 @@ export const AdminDashboardShell: React.FC<Props> = ({
             <AdminQuestionBankView
               profile={profile}
               questions={questions}
+              importBatches={importBatches}
               onQuestionsChanged={onRefreshAdminData}
             />
           )}
@@ -1069,6 +1070,7 @@ export const AdminDashboardShell: React.FC<Props> = ({
             <AdminQuestionBankView
               profile={profile}
               questions={questions}
+              importBatches={importBatches}
               importantOnlyMode
               onQuestionsChanged={onRefreshAdminData}
             />

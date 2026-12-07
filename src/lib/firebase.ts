@@ -85,3 +85,31 @@ export function generateStudentCodes(uid: string): { studentId: string; applicat
     applicationId: `APP-${year}-${num.slice(-4)}`,
   };
 }
+
+export const STUDENT_AUTH_DOMAIN = 'students.neetsmart.app';
+
+export function studentIdToAuthEmail(studentId: string): string {
+  const cleaned = studentId.trim().replace(/\s+/g, '').toLowerCase();
+  return `${cleaned}@${STUDENT_AUTH_DOMAIN}`;
+}
+
+export function resolveLoginIdToEmail(loginId: string): string {
+  const trimmed = loginId.trim();
+  if (trimmed.includes('@')) return trimmed.toLowerCase();
+  return studentIdToAuthEmail(trimmed);
+}
+
+export function generateRandomStudentCodes(): { studentId: string; applicationId: string } {
+  const bytes = new Uint32Array(1);
+  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    bytes[0] = Math.floor(Math.random() * 900000) + 100000;
+  }
+  const num = String((bytes[0] % 900000) + 100000);
+  const year = new Date().getFullYear();
+  return {
+    studentId: `STU${num}`,
+    applicationId: `APP-${year}-${num.slice(-4)}`,
+  };
+}
