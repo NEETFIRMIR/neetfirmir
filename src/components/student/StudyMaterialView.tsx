@@ -13,7 +13,7 @@ import {
   type SubjectName,
   type UserProfile,
 } from '../../types';
-import { mergeSyllabusWithFirestore } from '../../utils/studyMaterialIO';
+import { mergeSyllabusWithFirestore, prepareSandboxedHtml } from '../../utils/studyMaterialIO';
 import { ScientificDiagram } from '../ScientificDiagrams';
 
 interface Props {
@@ -86,6 +86,10 @@ export const StudyMaterialView: React.FC<Props> = ({
 
   const locked = Boolean(selectedChapter.isPremium && !isPremium);
   const selectedHtmlCode = selectedChapter.hasHtmlBook ? htmlBookCache[selectedChapter.id] : undefined;
+  const safeHtmlCode = useMemo(
+    () => (selectedHtmlCode ? prepareSandboxedHtml(selectedHtmlCode) : undefined),
+    [selectedHtmlCode]
+  );
 
   useEffect(() => {
     if (!selectedChapter.hasHtmlBook || locked) {
@@ -383,8 +387,8 @@ export const StudyMaterialView: React.FC<Props> = ({
                         <iframe
                           key={`${selectedChapter.id}-${htmlReloadKey}`}
                           title={pickText(selectedChapter.title, lang)}
-                          srcDoc={selectedHtmlCode}
-                          sandbox="allow-scripts allow-forms"
+                          srcDoc={safeHtmlCode}
+                          sandbox="allow-scripts allow-forms allow-popups allow-modals"
                           referrerPolicy="no-referrer"
                           className="w-full h-[600px] bg-white border-0"
                         />
@@ -608,8 +612,8 @@ export const StudyMaterialView: React.FC<Props> = ({
             <iframe
               key={`fs-${selectedChapter.id}-${htmlReloadKey}`}
               title={`Fullscreen: ${pickText(selectedChapter.title, lang)}`}
-              srcDoc={selectedHtmlCode}
-              sandbox="allow-scripts allow-forms"
+              srcDoc={safeHtmlCode}
+              sandbox="allow-scripts allow-forms allow-popups allow-modals"
               referrerPolicy="no-referrer"
               className="w-full flex-1 bg-white border-0"
             />

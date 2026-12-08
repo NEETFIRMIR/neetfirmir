@@ -46,6 +46,7 @@ import {
   MAX_HTML_BOOK_CHARS,
   parseStudyMaterialExcelFile,
   parseStudyMaterialWordFile,
+  prepareSandboxedHtml,
   readHtmlBookFile,
   type StudyMaterialPayload,
 } from '../../utils/studyMaterialIO';
@@ -1469,8 +1470,8 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
                         </div>
                         <iframe
                           title="HTML Book Live Preview"
-                          srcDoc={htmlCode}
-                          sandbox="allow-scripts allow-forms"
+                          srcDoc={prepareSandboxedHtml(htmlCode)}
+                          sandbox="allow-scripts allow-forms allow-popups allow-modals"
                           referrerPolicy="no-referrer"
                           className="w-full h-[380px] bg-white border-0"
                         />
@@ -1603,8 +1604,8 @@ export const AdminStudyMaterialView: React.FC<Props> = ({
             </div>
             <iframe
               title={`Preview: ${previewModal.title}`}
-              srcDoc={previewModal.code}
-              sandbox="allow-scripts allow-forms"
+              srcDoc={prepareSandboxedHtml(previewModal.code)}
+              sandbox="allow-scripts allow-forms allow-popups allow-modals"
               referrerPolicy="no-referrer"
               className="w-full flex-1 bg-white border-0"
             />

@@ -35,6 +35,7 @@ import {
 import {
   downloadHtmlBookFile,
   MAX_HTML_BOOK_CHARS,
+  prepareSandboxedHtml,
   readHtmlBookFile,
 } from '../../utils/studyMaterialIO';
 
@@ -717,8 +718,8 @@ export const AdminSyllabusManagerView: React.FC<Props> = ({
                     <div className="border border-slate-300 rounded-xl overflow-hidden bg-white">
                       <iframe
                         title="Syllabus Preview"
-                        srcDoc={form.contentHtml}
-                        sandbox="allow-scripts allow-forms"
+                        srcDoc={prepareSandboxedHtml(form.contentHtml)}
+                        sandbox="allow-scripts allow-forms allow-popups allow-modals"
                         referrerPolicy="no-referrer"
                         className="w-full h-[360px] bg-white border-0"
                       />
@@ -817,8 +818,8 @@ export const AdminSyllabusManagerView: React.FC<Props> = ({
             </div>
             <iframe
               title={previewModal.title}
-              srcDoc={previewModal.code}
-              sandbox="allow-scripts allow-forms"
+              srcDoc={prepareSandboxedHtml(previewModal.code)}
+              sandbox="allow-scripts allow-forms allow-popups allow-modals"
               referrerPolicy="no-referrer"
               className="w-full flex-1 bg-white border-0"
             />

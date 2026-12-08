@@ -182,6 +182,10 @@ export const AdminDashboardShell: React.FC<Props> = ({
 
   const [cfg, setCfg] = useState<PlatformSettings>(settings);
 
+  React.useEffect(() => {
+    setCfg(settings);
+  }, [settings]);
+
   const studentAccounts = useMemo(
     () => users.filter((u) => u.role === 'student'),
     [users]
@@ -525,16 +529,20 @@ export const AdminDashboardShell: React.FC<Props> = ({
     if (!isSuperAdmin || busy) return;
     setBusy(true);
     try {
+      const numOr = (val: unknown, fallback: number) => {
+        const n = Number(val);
+        return Number.isFinite(n) ? n : fallback;
+      };
       await setDoc(doc(db, 'platform_settings', 'global'), {
-        examYear: Math.min(2035, Math.max(2025, Number(cfg.examYear) || 2026)),
-        defaultMarksCorrect: Math.min(10, Math.max(1, Number(cfg.defaultMarksCorrect) || 4)),
-        defaultMarksWrong: Math.min(5, Math.max(0, Number(cfg.defaultMarksWrong) || 1)),
-        fullMockDurationMins: Math.min(300, Math.max(30, Number(cfg.fullMockDurationMins) || 180)),
-        fullMockQuestions: Math.min(200, Math.max(10, Number(cfg.fullMockQuestions) || 180)),
-        freeDailyMcqLimit: Math.min(500, Math.max(5, Number(cfg.freeDailyMcqLimit) || 25)),
-        monthlyPriceInr: Math.min(100000, Math.max(0, Number(cfg.monthlyPriceInr) || 0)),
-        quarterlyPriceInr: Math.min(200000, Math.max(0, Number(cfg.quarterlyPriceInr) || 0)),
-        yearlyPriceInr: Math.min(500000, Math.max(0, Number(cfg.yearlyPriceInr) || 0)),
+        examYear: Math.min(2035, Math.max(2025, numOr(cfg.examYear, 2026))),
+        defaultMarksCorrect: Math.min(10, Math.max(1, numOr(cfg.defaultMarksCorrect, 4))),
+        defaultMarksWrong: Math.min(5, Math.max(0, numOr(cfg.defaultMarksWrong, 1))),
+        fullMockDurationMins: Math.min(300, Math.max(30, numOr(cfg.fullMockDurationMins, 180))),
+        fullMockQuestions: Math.min(200, Math.max(10, numOr(cfg.fullMockQuestions, 180))),
+        freeDailyMcqLimit: Math.min(500, Math.max(5, numOr(cfg.freeDailyMcqLimit, 25))),
+        monthlyPriceInr: Math.min(100000, Math.max(0, numOr(cfg.monthlyPriceInr, 0))),
+        quarterlyPriceInr: Math.min(200000, Math.max(0, numOr(cfg.quarterlyPriceInr, 0))),
+        yearlyPriceInr: Math.min(500000, Math.max(0, numOr(cfg.yearlyPriceInr, 0))),
         upiId: (cfg.upiId || '').trim().slice(0, 120),
         upiPayeeName: (cfg.upiPayeeName || '').trim().slice(0, 120),
         upiQrImageDataUrl: (cfg.upiQrImageDataUrl || '').slice(0, 350000),

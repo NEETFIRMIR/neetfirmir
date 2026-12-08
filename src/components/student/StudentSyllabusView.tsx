@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BookOpen, ChevronRight, Code2, Lock, Maximize2, RotateCw, X } from 'lucide-react';
 import { formatFirestoreDate } from '../../lib/firebase';
 import type { Language, SubjectName, SyllabusItemDoc, UserProfile } from '../../types';
+import { prepareSandboxedHtml } from '../../utils/studyMaterialIO';
 
 interface Props {
   lang: Language;
@@ -48,6 +49,10 @@ export const StudentSyllabusView: React.FC<Props> = ({
   }, [filtered, selectedItem]);
 
   const locked = Boolean(selectedItem?.isPremium && !isPremium);
+  const safeHtml = useMemo(
+    () => (selectedItem?.contentHtml ? prepareSandboxedHtml(selectedItem.contentHtml) : ''),
+    [selectedItem?.contentHtml]
+  );
 
   return (
     <div className="space-y-6">
@@ -213,8 +218,8 @@ export const StudentSyllabusView: React.FC<Props> = ({
                   <iframe
                     key={`${selectedItem.id}-${htmlReloadKey}`}
                     title={selectedItem.titleEn}
-                    srcDoc={selectedItem.contentHtml}
-                    sandbox="allow-scripts allow-forms"
+                    srcDoc={safeHtml}
+                    sandbox="allow-scripts allow-forms allow-popups allow-modals"
                     referrerPolicy="no-referrer"
                     className="w-full h-[540px] bg-white border-0"
                   />
@@ -252,8 +257,8 @@ export const StudentSyllabusView: React.FC<Props> = ({
             <iframe
               key={`fs-syl-${selectedItem.id}-${htmlReloadKey}`}
               title={selectedItem.titleEn}
-              srcDoc={selectedItem.contentHtml}
-              sandbox="allow-scripts allow-forms"
+              srcDoc={safeHtml}
+              sandbox="allow-scripts allow-forms allow-popups allow-modals"
               referrerPolicy="no-referrer"
               className="w-full flex-1 bg-white border-0"
             />

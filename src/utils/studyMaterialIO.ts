@@ -709,3 +709,64 @@ export function downloadHtmlBookFile(htmlCode: string, fileName = 'NEET_Study_Bo
   triggerBlobDownload(blob, safeName);
 }
 
+const SANDBOX_SHIM_SCRIPT = `<script>(function(){
+try{var t='__ns_t__';window.localStorage.setItem(t,'1');window.localStorage.removeItem(t);}catch(e){
+var mk=function(){var s=Object.create(null);return{getItem:function(k){return Object.prototype.hasOwnProperty.call(s,String(k))?s[String(k)]:null;},setItem:function(k,v){s[String(k)]=String(v);},removeItem:function(k){delete s[String(k)];},clear:function(){s=Object.create(null);},key:function(i){return Object.keys(s)[i]||null;},get length(){return Object.keys(s).length;}};};
+try{Object.defineProperty(window,'localStorage',{value:mk(),configurable:true});}catch(_){}
+try{Object.defineProperty(window,'sessionStorage',{value:mk(),configurable:true});}catch(_){}
+}
+try{
+var op=history.pushState.bind(history);history.pushState=function(){try{return op.apply(history,arguments);}catch(_){}};
+var or=history.replaceState.bind(history);history.replaceState=function(){try{return or.apply(history,arguments);}catch(_){}};
+}catch(_){}
+document.addEventListener('click',function(e){
+var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
+if(!a)return;
+var h=(a.getAttribute('href')||'').trim();
+if(/^(javascript:|mailto:|tel:|data:|blob:)/i.test(h))return;
+if(h===''||h==='#'){e.preventDefault();return;}
+if(h.charAt(0)==='#'){
+e.preventDefault();
+var id=decodeURIComponent(h.slice(1));
+var el=document.getElementById(id)||document.querySelector('[name="'+id.replace(/"/g,'\\"')+'"]');
+if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth'});
+return;
+}
+if(/^https?:\\/\\//i.test(h)){
+a.setAttribute('target','_blank');
+a.setAttribute('rel','noopener noreferrer');
+return;
+}
+e.preventDefault();
+},true);
+document.addEventListener('submit',function(e){
+if(e.defaultPrevented)return;
+var f=e.target;
+var act=(f&&f.getAttribute?f.getAttribute('action')||'':'').trim();
+if(!/^https?:\\/\\//i.test(act)){e.preventDefault();}
+},false);
+})();<\/script>`;
+
+/**
+ * Prepares admin-uploaded HTML notes/books for safe rendering inside a sandboxed
+ * iframe (about:srcdoc without allow-same-origin). Prevents relative links, hash
+ * anchors, <base href="/">, or form submits from navigating the iframe to the
+ * parent app's landing/login page, and polyfills in-memory storage so interactive
+ * HTML study apps do not throw SecurityError.
+ */
+export function prepareSandboxedHtml(rawHtml: string): string {
+  if (!rawHtml || !rawHtml.trim()) return '';
+  let html = rawHtml
+    // Strip <base> tags with non-http(s) hrefs (e.g. <base href="/">) that hijack relative/hash links to parent origin
+    .replace(/<base\b[^>]*href\s*=\s*(?:"(?!https?:\/\/)[^"]*"|'(?!https?:\/\/)[^']*'|(?!(?:https?:\/\/))[^\s>]+)[^>]*>/gi, '')
+    // Strip <meta http-equiv="refresh"> tags that point to empty/relative URLs
+    .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh["']?[^>]*>/gi, '');
+
+  if (/<head\b[^>]*>/i.test(html)) {
+    return html.replace(/<head\b[^>]*>/i, (m) => `${m}\n${SANDBOX_SHIM_SCRIPT}`);
+  }
+  if (/<html\b[^>]*>/i.test(html)) {
+    return html.replace(/<html\b[^>]*>/i, (m) => `${m}\n<head><meta charset="utf-8">${SANDBOX_SHIM_SCRIPT}</head>`);
+  }
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${SANDBOX_SHIM_SCRIPT}</head><body>${html}</body></html>`;
+}

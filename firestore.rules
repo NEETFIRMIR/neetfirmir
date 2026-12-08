@@ -713,7 +713,7 @@ service cloud.firestore {
 
     // Platform Settings
     match /platform_settings/{settingId} {
-      allow get: if isValidId(settingId) && isSignedIn();
+      allow get: if isValidId(settingId) && (settingId == 'global' || isSignedIn());
       allow list: if isSuperAdmin();
       allow create: if isValidId(settingId) && isValidSettings(incoming()) &&
         incoming().updatedAt == request.time &&

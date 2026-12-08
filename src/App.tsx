@@ -55,6 +55,23 @@ function readInitialLanguage(): Language {
   return 'en';
 }
 
+const SETTINGS_CACHE_KEY = 'neet_platform_settings_cache';
+
+function readCachedSettings(): PlatformSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PlatformSettings>;
+      if (parsed && typeof parsed === 'object') {
+        return { ...DEFAULT_PLATFORM_SETTINGS, ...parsed };
+      }
+    }
+  } catch {
+    // ignore storage/parse restriction
+  }
+  return { ...DEFAULT_PLATFORM_SETTINGS };
+}
+
 function sortDescByCreatedAt<T extends { createdAt?: unknown }>(arr: T[]): T[] {
   return arr.sort((a, b) => {
     const ta =
@@ -80,9 +97,7 @@ function AppContent() {
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
   const [portalMode, setPortalMode] = useState<'student' | 'admin'>('student');
 
-  const [settings, setSettings] = useState<PlatformSettings>({
-    ...DEFAULT_PLATFORM_SETTINGS,
-  });
+  const [settings, setSettings] = useState<PlatformSettings>(readCachedSettings);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [templates, setTemplates] = useState<TestTemplate[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -179,10 +194,20 @@ function AppContent() {
     try {
       const snap = await getDoc(doc(db, 'platform_settings', 'global'));
       if (snap.exists()) {
-        setSettings(snap.data() as PlatformSettings);
+        const merged: PlatformSettings = {
+          ...DEFAULT_PLATFORM_SETTINGS,
+          ...(snap.data() as Partial<PlatformSettings>),
+        };
+        setSettings(merged);
+        try {
+          const { updatedAt: _omit, ...cacheable } = merged;
+          localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(cacheable));
+        } catch {
+          // ignore quota error (e.g. large QR image)
+        }
       }
     } catch {
-      // Keep default settings if not yet created
+      // Keep cached/default settings if unavailable
     }
   }, []);
 
@@ -346,6 +371,10 @@ function AppContent() {
   );
 
   useEffect(() => {
+    void loadSettings();
+  }, [loadSettings]);
+
+  useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (user) {
@@ -366,11 +395,12 @@ function AppContent() {
         setImportBatches([]);
         setAllAttempts([]);
         setAuditLogs([]);
+        await loadSettings();
       }
       setAuthReady(true);
     });
     return unsub;
-  }, [refreshAllForUser]);
+  }, [refreshAllForUser, loadSettings]);
 
   const handleLogout = async () => {
     await signOut(auth);
