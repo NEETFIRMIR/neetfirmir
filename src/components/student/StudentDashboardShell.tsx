@@ -32,7 +32,9 @@ import {
   Plus,
   Shield,
   Star,
+  Settings,
   Timer,
+  Trophy,
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
@@ -52,6 +54,7 @@ import {
   type StudyMaterialDoc,
   type StudyPlan,
   type SubjectName,
+  type SyllabusItemDoc,
   type TestAttempt,
   type TestTemplate,
   type UserProfile,
@@ -60,15 +63,18 @@ import { PWAInstallButton } from '../PWAComponents';
 import { UpiPaymentCard } from '../UpiPaymentCard';
 import { CBTExamEngine, type ActiveExam } from './CBTExamEngine';
 import { PracticeEngineView, type PracticeMode } from './PracticeEngineView';
+import { StudentSyllabusView } from './StudentSyllabusView';
 import { StudyMaterialView } from './StudyMaterialView';
 
 export type StudentTab =
   | 'overview'
   | 'study'
+  | 'syllabus'
   | 'practice'
   | 'important'
   | 'tests'
   | 'analytics'
+  | 'announcements'
   | 'planner'
   | 'plans'
   | 'profile';
@@ -87,6 +93,7 @@ interface Props {
   studyPlans: StudyPlan[];
   announcements: Announcement[];
   studyMaterials: StudyMaterialDoc[];
+  syllabusItems: SyllabusItemDoc[];
   onRefreshStudentData: () => Promise<void>;
   onRefreshProfile: () => Promise<void>;
   onSwitchToAdmin?: () => void;
@@ -123,6 +130,7 @@ export const StudentDashboardShell: React.FC<Props> = ({
   studyPlans,
   announcements,
   studyMaterials,
+  syllabusItems,
   onRefreshStudentData,
   onRefreshProfile,
   onSwitchToAdmin,
@@ -132,7 +140,16 @@ export const StudentDashboardShell: React.FC<Props> = ({
   const isAdmin = profile.role === 'super_admin' || profile.role === 'content_admin';
   const isPremium = profile.membershipPlan !== 'FREE' || isAdmin;
 
-  const [activeTab, setActiveTab] = useState<StudentTab>('overview');
+  const [activeTab, setActiveTab] = useState<StudentTab>(() => {
+    const saved = localStorage.getItem('neet_student_active_tab') as StudentTab;
+    const validTabs: StudentTab[] = ['overview', 'study', 'practice', 'important', 'tests', 'analytics', 'planner', 'plans', 'profile'];
+    return validTabs.includes(saved) ? saved : 'overview';
+  });
+
+  React.useEffect(() => {
+    localStorage.setItem('neet_student_active_tab', activeTab);
+  }, [activeTab]);
+
   const [practiceSubject, setPracticeSubject] = useState<'All' | SubjectName>('All');
   const [practiceChapter, setPracticeChapter] = useState<string>('All');
   const [practiceMode, setPracticeMode] = useState<PracticeMode>('all');
@@ -437,15 +454,17 @@ export const StudentDashboardShell: React.FC<Props> = ({
   }, [studyPlans, planScopeFilter]);
 
   const navItems: { id: StudentTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'overview', label: t.dashboard, icon: LayoutDashboard },
-    { id: 'study', label: t.studyMaterial, icon: BookOpen },
-    { id: 'practice', label: t.practice, icon: ClipboardList },
-    { id: 'important', label: t.importantQuestions, icon: Star },
-    { id: 'tests', label: t.mockTests, icon: Timer },
-    { id: 'analytics', label: t.analytics, icon: BarChart3 },
-    { id: 'planner', label: t.studyPlanner, icon: CalendarDays },
-    { id: 'plans', label: t.membership, icon: CreditCard },
-    { id: 'profile', label: lang === 'mr' ? 'प्रोफाइल' : lang === 'hi' ? 'प्रोफ़ाइल' : 'Profile', icon: UserIcon },
+    { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'study', label: 'Learn', icon: BookOpen },
+    { id: 'syllabus', label: 'Syllabus', icon: ClipboardList },
+    { id: 'practice', label: 'Practice', icon: ClipboardList },
+    { id: 'tests', label: 'Tests', icon: Timer },
+    { id: 'analytics', label: 'Results', icon: BarChart3 },
+    { id: 'important', label: 'Bookmarks', icon: Star },
+    { id: 'announcements', label: 'Announcements', icon: Megaphone },
+    { id: 'planner', label: 'Achievements', icon: Trophy },
+    { id: 'profile', label: 'Profile', icon: UserIcon },
+    { id: 'plans', label: 'Settings', icon: Settings },
   ];
 
   const mobileNavItems = navItems.slice(0, 5);
@@ -518,6 +537,10 @@ export const StudentDashboardShell: React.FC<Props> = ({
         </nav>
 
         <div className="p-3 border-t border-slate-800 space-y-2">
+          <div className="p-3 bg-slate-900/90 rounded-lg text-center space-y-0.5 mb-2 border border-white/5">
+            <p className="text-[11px] font-bold text-emerald-400">Dream Big... Crack NEET...!</p>
+            <p className="text-[9px] text-slate-400">NEET Smart Learning System</p>
+          </div>
           {isAdmin && onSwitchToAdmin && (
             <button
               type="button"
@@ -937,6 +960,16 @@ export const StudentDashboardShell: React.FC<Props> = ({
               onNotesChanged={onRefreshStudentData}
               onStartPractice={(subject, chapter) => openPracticeWith('all', subject, chapter)}
               onStartChapterTest={handleStartChapterTest}
+              onOpenPlans={() => setActiveTab('plans')}
+            />
+          )}
+
+          {/* SYLLABUS TAB */}
+          {activeTab === 'syllabus' && (
+            <StudentSyllabusView
+              lang={lang}
+              profile={profile}
+              syllabusItems={syllabusItems}
               onOpenPlans={() => setActiveTab('plans')}
             />
           )}
@@ -1508,7 +1541,36 @@ export const StudentDashboardShell: React.FC<Props> = ({
               </button>
             </form>
           )}
+
+          {activeTab === 'announcements' && (
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 max-w-3xl">
+              <h2 className="text-xl font-bold text-[#0F172A]">Announcements & Updates</h2>
+              <div className="divide-y divide-slate-100">
+                {announcements.length === 0 ? (
+                  <p className="text-sm text-slate-500 py-4">No announcements published yet.</p>
+                ) : (
+                  announcements.map((item) => {
+                    const loc = pickAnnouncementText(item, lang);
+                    return (
+                      <div key={item.id} className="py-4 first:pt-0 last:pb-0 space-y-1">
+                        <div className="flex items-baseline justify-between gap-4">
+                          <h3 className="text-base font-semibold text-slate-900">{loc.title}</h3>
+                          <span className="text-xs text-slate-500 tabular-nums">{formatFirestoreDate(item.createdAt)}</span>
+                        </div>
+                        <p className="text-sm text-slate-600 leading-relaxed">{loc.body}</p>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
         </main>
+
+        <footer className="max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 border-t border-slate-200 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span>You are doing great! Keep going towards your NEET goal...</span>
+          <span className="font-semibold text-slate-700">Created by Firoj Mirza</span>
+        </footer>
 
         {/* Compact Mobile Bottom Navigation (stays under 15% sticky height cap) */}
         <nav

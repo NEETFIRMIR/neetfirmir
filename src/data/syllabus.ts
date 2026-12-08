@@ -3,6 +3,7 @@ import { BIOLOGY_CLASS_12_PART_1 } from './biologyClass12Part1';
 import { BIOLOGY_CLASS_12_PART_2 } from './biologyClass12Part2';
 import { CHEMISTRY_CLASS_12_PART_1 } from './chemistryClass12Part1';
 import { CHEMISTRY_CLASS_12_PART_2 } from './chemistryClass12Part2';
+import { PHYSICS_CLASS_12_CHAPTERS } from './physicsClass12';
 
 export function pickText(text: LocalizedText | undefined, lang: Language): string {
   if (!text) return '';
@@ -10,6 +11,7 @@ export function pickText(text: LocalizedText | undefined, lang: Language): strin
 }
 
 export const SYLLABUS_CHAPTERS: ChapterMaterial[] = [
+  ...PHYSICS_CLASS_12_CHAPTERS,
   {
     id: 'phy-11-kinematics',
     subject: 'Physics',

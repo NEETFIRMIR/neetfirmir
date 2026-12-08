@@ -435,6 +435,27 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidSyllabusItem(data) {
+      return data.keys().hasAll([
+          'titleEn', 'subject', 'classLevel', 'isPremium', 'isActive', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'titleEn', 'titleMr', 'titleHi', 'subject', 'classLevel',
+          'contentHtml', 'descriptionEn', 'isPremium', 'isActive', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 180 &&
+        optStr(data, 'titleMr', 180) &&
+        optStr(data, 'titleHi', 180) &&
+        data.subject in ['Physics', 'Chemistry', 'Biology', 'General'] &&
+        data.classLevel in ['All', '11', '12'] &&
+        optStr(data, 'contentHtml', 750000) &&
+        optStr(data, 'descriptionEn', 4000) &&
+        data.isPremium is bool &&
+        data.isActive is bool &&
+        data.updatedBy is string && data.updatedBy.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
     // Users & Student Admission Applications (Strict PII isolation)
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
@@ -647,6 +668,25 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         isContentAdmin();
       allow delete: if isValidId(materialId) && isContentAdmin();
+    }
+
+    // Admin-managed Syllabus Items with HTML / Notes content
+    match /syllabus_items/{itemId} {
+      allow get: if isValidId(itemId) && (
+        isContentAdmin() || (
+          isApprovedUser() &&
+          existing().isActive == true &&
+          (existing().isPremium == false || isPremiumMember())
+        )
+      );
+      allow list: if isContentAdmin() || (isApprovedUser() && existing().isActive == true);
+      allow create: if isValidId(itemId) && isValidSyllabusItem(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isContentAdmin();
+      allow update: if isValidId(itemId) && isValidSyllabusItem(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isContentAdmin();
+      allow delete: if isValidId(itemId) && isContentAdmin();
     }
 
     // Separate HTML Book / Interactive App payloads with server-enforced Free vs Premium access

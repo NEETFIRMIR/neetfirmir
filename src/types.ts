@@ -316,6 +316,22 @@ export interface StudyMaterialDoc {
   updatedAt?: Timestamp | Date | null;
 }
 
+export interface SyllabusItemDoc {
+  id: string;
+  titleEn: string;
+  titleMr?: string;
+  titleHi?: string;
+  subject: SubjectName | 'General';
+  classLevel: 'All' | '11' | '12';
+  contentHtml?: string;
+  descriptionEn?: string;
+  isPremium: boolean;
+  isActive: boolean;
+  updatedBy: string;
+  createdAt?: Timestamp | Date | null;
+  updatedAt?: Timestamp | Date | null;
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

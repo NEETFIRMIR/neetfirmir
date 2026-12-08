@@ -38,6 +38,7 @@ import {
   type StudentBookmark,
   type StudentNote,
   type StudyMaterialDoc,
+  type SyllabusItemDoc,
   type StudyPlan,
   type TestAttempt,
   type TestTemplate,
@@ -86,6 +87,7 @@ function AppContent() {
   const [templates, setTemplates] = useState<TestTemplate[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [studyMaterials, setStudyMaterials] = useState<StudyMaterialDoc[]>([]);
+  const [syllabusItems, setSyllabusItems] = useState<SyllabusItemDoc[]>([]);
 
   const [studentAttempts, setStudentAttempts] = useState<TestAttempt[]>([]);
   const [studentAnswers, setStudentAnswers] = useState<StudentAnswer[]>([]);
@@ -209,12 +211,17 @@ function AppContent() {
         ? query(collection(db, 'study_materials'), limit(200))
         : query(collection(db, 'study_materials'), where('isActive', '==', true), limit(200));
 
-      const [qSnap, tSnap, annSnap, matSnap, attSnap, ansSnap, bmSnap, noteSnap, planSnap] =
+      const syllabusQuery = isAdmin
+        ? query(collection(db, 'syllabus_items'), limit(100))
+        : query(collection(db, 'syllabus_items'), where('isActive', '==', true), limit(100));
+
+      const [qSnap, tSnap, annSnap, matSnap, sylSnap, attSnap, ansSnap, bmSnap, noteSnap, planSnap] =
         await Promise.all([
           getDocs(questionsQuery),
           getDocs(templatesQuery),
           getDocs(announcementsQuery),
           getDocs(materialsQuery),
+          getDocs(syllabusQuery),
           getDocs(query(collection(db, 'test_attempts'), where('userId', '==', uid), limit(100))),
           getDocs(query(collection(db, 'student_answers'), where('userId', '==', uid), limit(500))),
           getDocs(query(collection(db, 'student_bookmarks'), where('userId', '==', uid), limit(300))),
@@ -231,6 +238,9 @@ function AppContent() {
       );
       setStudyMaterials(
         matSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<StudyMaterialDoc, 'id'>) }))
+      );
+      setSyllabusItems(
+        sylSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SyllabusItemDoc, 'id'>) }))
       );
       setStudentAttempts(
         sortDescByCreatedAt(
@@ -268,12 +278,13 @@ function AppContent() {
     if (!isContent) return;
 
     try {
-      const [qSnap, bSnap, tSnap, annSnap, matSnap] = await Promise.all([
+      const [qSnap, bSnap, tSnap, annSnap, matSnap, sylSnap] = await Promise.all([
         getDocs(query(collection(db, 'questions'), limit(500))),
         getDocs(query(collection(db, 'import_batches'), orderBy('createdAt', 'desc'), limit(50))),
         getDocs(query(collection(db, 'test_templates'), limit(100))),
         getDocs(query(collection(db, 'announcements'), limit(50))),
         getDocs(query(collection(db, 'study_materials'), limit(200))),
+        getDocs(query(collection(db, 'syllabus_items'), limit(100))),
       ]);
 
       setQuestions(qSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Question, 'id'>) })));
@@ -286,6 +297,9 @@ function AppContent() {
       );
       setStudyMaterials(
         matSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<StudyMaterialDoc, 'id'>) }))
+      );
+      setSyllabusItems(
+        sylSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SyllabusItemDoc, 'id'>) }))
       );
 
       if (isSuper) {
@@ -342,6 +356,7 @@ function AppContent() {
         setTemplates([]);
         setAnnouncements([]);
         setStudyMaterials([]);
+        setSyllabusItems([]);
         setStudentAttempts([]);
         setStudentAnswers([]);
         setStudentBookmarks([]);
@@ -391,6 +406,7 @@ function AppContent() {
             attempts={allAttempts}
             announcements={announcements}
             studyMaterials={studyMaterials}
+            syllabusItems={syllabusItems}
             auditLogs={auditLogs}
             onRefreshAdminData={async () => {
               await loadSettings();
@@ -423,6 +439,7 @@ function AppContent() {
           studyPlans={studyPlans}
           announcements={announcements}
           studyMaterials={studyMaterials}
+          syllabusItems={syllabusItems}
           onRefreshStudentData={() => loadStudentData(profile)}
           onRefreshProfile={async () => {
             await loadUserProfile(firebaseUser);

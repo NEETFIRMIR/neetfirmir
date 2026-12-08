@@ -58,6 +58,7 @@ import {
   type Question,
   type StudyMaterialDoc,
   type SubjectName,
+  type SyllabusItemDoc,
   type TestAttempt,
   type TestTemplate,
   type TestType,
@@ -72,6 +73,8 @@ import { UpiPaymentCard } from '../UpiPaymentCard';
 import { AdminExcelImportView } from './AdminExcelImportView';
 import { AdminQuestionBankView } from './AdminQuestionBankView';
 import { AdminStudyMaterialView } from './AdminStudyMaterialView';
+import { AdminSyllabusManagerView } from './AdminSyllabusManagerView';
+import { AdminTestUploadView } from './AdminTestUploadView';
 
 type AdminTab =
   | 'dashboard'
@@ -79,6 +82,8 @@ type AdminTab =
   | 'students'
   | 'curriculum'
   | 'study_materials'
+  | 'syllabus'
+  | 'quick_upload'
   | 'questions'
   | 'excel_import'
   | 'important'
@@ -101,6 +106,7 @@ interface Props {
   attempts: TestAttempt[];
   announcements: Announcement[];
   studyMaterials: StudyMaterialDoc[];
+  syllabusItems: SyllabusItemDoc[];
   auditLogs: AuditLog[];
   onRefreshAdminData: () => Promise<void>;
   onSwitchToStudent: () => void;
@@ -129,6 +135,7 @@ export const AdminDashboardShell: React.FC<Props> = ({
   attempts,
   announcements,
   studyMaterials,
+  syllabusItems,
   auditLogs,
   onRefreshAdminData,
   onSwitchToStudent,
@@ -586,6 +593,8 @@ export const AdminDashboardShell: React.FC<Props> = ({
     { id: 'students', label: 'All Students', icon: Users, superOnly: true },
     { id: 'curriculum', label: 'Subjects & Syllabus', icon: BookOpen },
     { id: 'study_materials', label: 'Study Material', icon: FileText, count: studyMaterials.length || undefined },
+    { id: 'syllabus', label: 'Syllabus & HTML Notes', icon: BookOpen, count: syllabusItems.length || undefined },
+    { id: 'quick_upload', label: 'Quick Test/Practice Uploader', icon: Upload },
     { id: 'questions', label: 'Question Bank', icon: ClipboardList },
     { id: 'excel_import', label: 'Excel Question Import', icon: FileSpreadsheet },
     { id: 'important', label: 'Important Questions', icon: Star },
@@ -1059,6 +1068,22 @@ export const AdminDashboardShell: React.FC<Props> = ({
               profile={profile}
               materials={studyMaterials}
               onMaterialsChanged={onRefreshAdminData}
+            />
+          )}
+
+          {activeTab === 'syllabus' && (
+            <AdminSyllabusManagerView
+              profile={profile}
+              syllabusItems={syllabusItems}
+              onSyllabusChanged={onRefreshAdminData}
+            />
+          )}
+
+          {activeTab === 'quick_upload' && (
+            <AdminTestUploadView
+              profile={profile}
+              templates={templates}
+              onTemplatesChanged={onRefreshAdminData}
             />
           )}
 
