@@ -597,9 +597,7 @@ export const StudentDashboardShell: React.FC<Props> = ({
               ))}
             </div>
 
-            <div className="hidden sm:block">
-              <PWAInstallButton lang={lang} compact />
-            </div>
+            <PWAInstallButton lang={lang} compact />
 
             {isAdmin && onSwitchToAdmin && (
               <button
