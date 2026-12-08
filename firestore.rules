@@ -441,7 +441,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'titleEn', 'titleMr', 'titleHi', 'subject', 'classLevel',
-          'contentHtml', 'descriptionEn', 'isPremium', 'isActive', 'updatedBy', 'updatedAt'
+          'contentHtml', 'descriptionEn', 'isPremium', 'isActive', 'updatedBy', 'createdAt', 'updatedAt'
         ]) &&
         data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 180 &&
         optStr(data, 'titleMr', 180) &&
@@ -453,6 +453,7 @@ service cloud.firestore {
         data.isPremium is bool &&
         data.isActive is bool &&
         data.updatedBy is string && data.updatedBy.size() <= 160 &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
         data.updatedAt is timestamp;
     }
 
@@ -681,9 +682,11 @@ service cloud.firestore {
       );
       allow list: if isContentAdmin() || (isApprovedUser() && existing().isActive == true);
       allow create: if isValidId(itemId) && isValidSyllabusItem(incoming()) &&
+        (!('createdAt' in incoming()) || incoming().createdAt == request.time) &&
         incoming().updatedAt == request.time &&
         isContentAdmin();
       allow update: if isValidId(itemId) && isValidSyllabusItem(incoming()) &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
         incoming().updatedAt == request.time &&
         isContentAdmin();
       allow delete: if isValidId(itemId) && isContentAdmin();

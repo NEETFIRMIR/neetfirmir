@@ -1567,9 +1567,8 @@ export const StudentDashboardShell: React.FC<Props> = ({
           )}
         </main>
 
-        <footer className="max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 border-t border-slate-200 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <footer className="max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 border-t border-slate-200 text-xs text-slate-500 flex items-center justify-center sm:justify-start">
           <span>You are doing great! Keep going towards your NEET goal...</span>
-          <span className="font-semibold text-slate-700">Created by Firoj Mirza</span>
         </footer>
 
         {/* Compact Mobile Bottom Navigation (stays under 15% sticky height cap) */}
